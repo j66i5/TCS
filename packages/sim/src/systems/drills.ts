@@ -498,7 +498,7 @@ export function rallyRouted(ctx: SimContext, state: SimState, uid: EntityId, eve
   }
   u.broken = false; u.drill = null;
   // (It does not break again at once: the guard of its first minutes under fire applies anew.)
-  u.morale.rallied = state.tick; u.morale.lowSince = -1; u.morale.state = "shaken";
+  u.morale.rallied = state.tick; u.morale.lowSince = -1; if (u.morale.panicSince !== undefined) u.morale.panicSince = -1; u.morale.state = "shaken";
   radio(state, uid, "radio.rallied", events);
 }
 

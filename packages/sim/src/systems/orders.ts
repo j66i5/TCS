@@ -4,7 +4,7 @@
 import { sendsRadio } from "../comms";
 import { droneOrder, droneRiderOf, hasDrone } from "./drones";
 import { callFire } from "./support";
-import { refusesFireAt } from "../protection";
+import { refusesFireAt, spared } from "../protection";
 import { leaveCarry } from "./carry";
 import { casualtyPointOrder, evacuateOrder, releaseForBoarding } from "./nest";
 import { callAmbulanceOrder } from "./evacuation";
@@ -830,6 +830,12 @@ function applyOrder(ctx: SimContext, state: SimState, order: Order, events: Even
       // Stop where they are and open fire; each man keeps his posture (order a posture first if wanted).
       stopUnit(state, order.target);
       let any = false;
+      // (Review step 6, distribution of fire: a unit ordered to fire at a place spreads its fire over the enemies its
+      // men know within `drills.orderSpreadM` of it, the k-th man taking the k-th of them, instead of every rifle
+      // striking the one point; a man who knows none there fires at the point as before. Not an order that names an
+      // enemy, nor one that gives the aim height: that one means the point itself, a window or a firing slit.)
+      const spreadM = isUnit && order.contact === undefined && order.heightM === undefined ? ctx.catalog.behaviour.drills.orderSpreadM ?? 0 : 0;
+      let spreadK = 0;
       for (const s of soldiers) {
         const m = state.mover.get(s);
         if (m) { m.waypoints = []; m.speedMps = 0; m.formation = null; m.endPosture = null; m.endHeading = null; }
@@ -846,10 +852,18 @@ function applyOrder(ctx: SimContext, state: SimState, order: Order, events: Even
           if (c?.surrendered === true || c?.down === true) continue;
           if (c) { x = c.x; y = c.y; known = c; }
         }
+        let spread: Contact | undefined;
+        if (spreadM > 0) {
+          const near = (state.soldier.get(s)?.contacts ?? [])
+            .filter((c) => !spared(c) && c.cls !== "vehicle" && (c.x - order.x) * (c.x - order.x) + (c.y - order.y) * (c.y - order.y) <= spreadM * spreadM)
+            .sort((a, b) => a.target - b.target);
+          if (near.length > 0) { spread = near[spreadK++ % near.length]!; x = spread.x; y = spread.y; }
+        }
         if (assignFireTask(ctx, state, s, x, y, order.heightM ?? aimHeightAt(ctx, known), order.player === true)) {
           any = true;
           const ft = state.fire.get(s);
           if (ft && named !== undefined) { ft.contact = named; if (order.heightM === undefined) ft.aimAuto = true; else delete ft.aimAuto; }
+          else if (ft && spread !== undefined) { ft.contact = spread.target; ft.aimAuto = true; }
           else if (ft) delete ft.aimAuto;
           // (Ordered fire is covering fire: it may go into the cover the enemy is behind, overnight pick "covering-fire".)
           if (ft) ft.suppress = "order";

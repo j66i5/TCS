@@ -846,6 +846,32 @@
   {
    "tick": 2400,
    "issuer": "blue",
+   "target": 16,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 390.18309028450983,
+     "y": 183.4866554996525,
+     "mode": "run"
+    }
+   ]
+  },
+  {
+   "tick": 2400,
+   "issuer": "blue",
+   "target": 30,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 398.1059912350787,
+     "y": 204.24935669594066,
+     "mode": "run"
+    }
+   ]
+  },
+  {
+   "tick": 2400,
+   "issuer": "blue",
    "target": 46,
    "kind": "move",
    "waypoints": [
@@ -907,8 +933,8 @@
    "issuer": "red",
    "target": 140,
    "kind": "fire",
-   "x": 78.02878207477332,
-   "y": 396.5299979581743,
+   "x": 78.00919188221215,
+   "y": 396.523304245118,
    "contact": 4,
    "nature": "at"
   },
@@ -917,8 +943,8 @@
    "issuer": "red",
    "target": 140,
    "kind": "fire",
-   "x": 79.25103942981958,
-   "y": 392.9914340184653,
+   "x": 79.18981221151911,
+   "y": 393.1459017688147,
    "contact": 4,
    "nature": "at"
   },
@@ -937,32 +963,83 @@
    "facing": -3.055453917824633
   },
   {
-   "tick": 3000,
-   "issuer": "red",
-   "target": 127,
+   "tick": 3300,
+   "issuer": "blue",
+   "target": 30,
    "kind": "move",
    "waypoints": [
     {
-     "x": 933.6095080090382,
-     "y": 236.4237219178446,
-     "mode": "walk",
-     "reverse": true
+     "x": 439.94547225479533,
+     "y": 457.37937546588597,
+     "mode": "run"
     }
-   ],
-   "facing": 2.956601880566057
+   ]
+  },
+  {
+   "tick": 3300,
+   "issuer": "blue",
+   "target": 64,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 425.714627788364,
+     "y": 520.1363269827342,
+     "mode": "run"
+    }
+   ]
   },
   {
    "tick": 3300,
    "issuer": "red",
    "target": 140,
    "kind": "fire",
-   "x": 79.25103942981958,
-   "y": 392.9914340184653,
+   "x": 79.18981221151911,
+   "y": 393.1459017688147,
    "contact": 4,
    "nature": "at"
   },
   {
-   "tick": 3300,
+   "tick": 3600,
+   "issuer": "blue",
+   "target": 9,
+   "kind": "drone",
+   "op": "fly",
+   "x": 703.910865793394,
+   "y": 474.1937933075041,
+   "altM": 120
+  },
+  {
+   "tick": 3600,
+   "issuer": "blue",
+   "target": 50,
+   "kind": "drone",
+   "op": "fly",
+   "x": 703.910865793394,
+   "y": 474.1937933075041,
+   "altM": 120
+  },
+  {
+   "tick": 3600,
+   "issuer": "red",
+   "target": 96,
+   "kind": "drone",
+   "op": "fly",
+   "x": 330.6994862460582,
+   "y": 410.1035546450251,
+   "altM": 120
+  },
+  {
+   "tick": 3900,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 87.76431308694954,
+   "y": 371.9709971289249,
+   "contact": 4,
+   "nature": "at"
+  },
+  {
+   "tick": 3900,
    "issuer": "red",
    "target": 136,
    "kind": "move",
@@ -977,51 +1054,22 @@
    "facing": 2.8553847095046088
   },
   {
-   "tick": 3600,
-   "issuer": "blue",
-   "target": 27,
+   "tick": 3900,
+   "issuer": "red",
+   "target": 127,
    "kind": "move",
    "waypoints": [
     {
-     "x": 472.9505756690478,
-     "y": 474.5645216300108,
-     "mode": "run"
+     "x": 933.6095080090382,
+     "y": 236.4237219178446,
+     "mode": "walk",
+     "reverse": true
     }
    ],
-   "facing": 0.0232436126670943
+   "facing": 3.004146626018849
   },
   {
-   "tick": 3600,
-   "issuer": "blue",
-   "target": 9,
-   "kind": "drone",
-   "op": "fly",
-   "x": 657.1460222958775,
-   "y": 464.478250248266,
-   "altM": 120
-  },
-  {
-   "tick": 3600,
-   "issuer": "blue",
-   "target": 50,
-   "kind": "drone",
-   "op": "fly",
-   "x": 657.1460222958775,
-   "y": 464.478250248266,
-   "altM": 120
-  },
-  {
-   "tick": 3600,
-   "issuer": "red",
-   "target": 96,
-   "kind": "drone",
-   "op": "fly",
-   "x": 320.8125728766493,
-   "y": 400.4024490731424,
-   "altM": 120
-  },
-  {
-   "tick": 3900,
+   "tick": 4200,
    "issuer": "red",
    "target": 123,
    "kind": "move",
@@ -1032,21 +1080,27 @@
      "mode": "walk"
     }
    ],
-   "facing": 3.024245339540213
+   "facing": 3.0605475324529086
   },
   {
    "tick": 4500,
    "issuer": "red",
-   "target": 127,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 961.0990730411604,
-     "y": 320.82560377756454,
-     "mode": "walk"
-    }
-   ],
-   "facing": 3.0560743739112586
+   "target": 140,
+   "kind": "fire",
+   "x": 85.88606903875653,
+   "y": 346.54456436485435,
+   "contact": 4,
+   "nature": "at"
+  },
+  {
+   "tick": 4800,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 85.89595236814831,
+   "y": 346.56703864173716,
+   "contact": 4,
+   "nature": "at"
   },
   {
    "tick": 4800,
@@ -1063,9 +1117,52 @@
    "facing": -3.055453917824633
   },
   {
-   "tick": 6300,
+   "tick": 4800,
+   "issuer": "red",
+   "target": 127,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 961.0990730411604,
+     "y": 320.82560377756454,
+     "mode": "walk"
+    }
+   ],
+   "facing": 3.1128206070614906
+  },
+  {
+   "tick": 5400,
+   "issuer": "blue",
+   "target": 46,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 14.642934420425856,
+     "y": 266.70661670184586,
+     "mode": "walk",
+     "reverse": true
+    }
+   ],
+   "facing": 0.2629294671877132
+  },
+  {
+   "tick": 6000,
    "issuer": "red",
    "target": 123,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 923.6999865523583,
+     "y": 296.8335827570442,
+     "mode": "walk"
+    }
+   ],
+   "facing": 3.082300551870657
+  },
+  {
+   "tick": 6300,
+   "issuer": "red",
+   "target": 127,
    "kind": "move",
    "waypoints": [
     {
@@ -1076,17 +1173,7 @@
    ]
   },
   {
-   "tick": 6300,
-   "issuer": "red",
-   "target": 140,
-   "kind": "fire",
-   "x": 97.27002899385742,
-   "y": 356.7557659873429,
-   "contact": 6,
-   "nature": "at"
-  },
-  {
-   "tick": 6300,
+   "tick": 6600,
    "issuer": "red",
    "target": 136,
    "kind": "move",
@@ -1097,17 +1184,33 @@
      "mode": "walk"
     }
    ],
-   "facing": 3.05870651706639
+   "facing": -2.977936230459149
   },
   {
-   "tick": 6600,
+   "tick": 6900,
+   "issuer": "blue",
+   "target": 64,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 590.7570526364946,
+     "y": 472.20183307742866,
+     "mode": "run"
+    }
+   ]
+  },
+  {
+   "tick": 6900,
    "issuer": "red",
-   "target": 140,
-   "kind": "fire",
-   "x": 97.27002899385742,
-   "y": 356.7557659873429,
-   "contact": 6,
-   "nature": "at"
+   "target": 123,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 852.9015114794968,
+     "y": 471.3572326432354,
+     "mode": "run"
+    }
+   ]
   },
   {
    "tick": 6900,
@@ -1131,53 +1234,6 @@
   {
    "tick": 6900,
    "issuer": "red",
-   "target": 127,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 923.6999865523583,
-     "y": 296.8335827570442,
-     "mode": "walk"
-    }
-   ],
-   "facing": 3.0508846757955954
-  },
-  {
-   "tick": 7200,
-   "issuer": "blue",
-   "target": 9,
-   "kind": "drone",
-   "op": "fly",
-   "x": 660.8832424589208,
-   "y": 461.93353311062435,
-   "altM": 120
-  },
-  {
-   "tick": 7200,
-   "issuer": "blue",
-   "target": 50,
-   "kind": "drone",
-   "op": "fly",
-   "x": 660.8832424589208,
-   "y": 461.93353311062435,
-   "altM": 120
-  },
-  {
-   "tick": 7200,
-   "issuer": "red",
-   "target": 127,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 852.9015114794968,
-     "y": 471.3572326432354,
-     "mode": "run"
-    }
-   ]
-  },
-  {
-   "tick": 7800,
-   "issuer": "red",
    "target": 132,
    "kind": "move",
    "waypoints": [
@@ -1187,21 +1243,137 @@
      "mode": "walk"
     }
    ],
-   "facing": -2.9098695502372234
+   "facing": -2.930804888083798
+  },
+  {
+   "tick": 7200,
+   "issuer": "blue",
+   "target": 9,
+   "kind": "drone",
+   "op": "fly",
+   "x": 633.4208707518874,
+   "y": 451.7375390442425,
+   "altM": 120
+  },
+  {
+   "tick": 7200,
+   "issuer": "blue",
+   "target": 50,
+   "kind": "drone",
+   "op": "fly",
+   "x": 633.4208707518874,
+   "y": 451.7375390442425,
+   "altM": 120
+  },
+  {
+   "tick": 7200,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 17.926470076129323,
+   "y": 291.8092387385132,
+   "contact": 4,
+   "nature": "at"
+  },
+  {
+   "tick": 7200,
+   "issuer": "red",
+   "target": 96,
+   "kind": "drone",
+   "op": "fly",
+   "x": 322.0865780133107,
+   "y": 412.5328962381297,
+   "altM": 120
+  },
+  {
+   "tick": 7500,
+   "issuer": "blue",
+   "target": 64,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 593.9191921314075,
+     "y": 497.62884646502187,
+     "mode": "run"
+    }
+   ]
+  },
+  {
+   "tick": 7500,
+   "issuer": "blue",
+   "target": 75,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 102.60645131705702,
+     "y": 410.4822297172884,
+     "mode": "walk"
+    }
+   ],
+   "facing": 0.10023161469056155
+  },
+  {
+   "tick": 7500,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 16.954546407275625,
+   "y": 284.3686030696549,
+   "contact": 4,
+   "nature": "at"
+  },
+  {
+   "tick": 7500,
+   "issuer": "red",
+   "target": 132,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 931.8097042528753,
+     "y": 400.9996675406479,
+     "mode": "walk",
+     "reverse": true
+    }
+   ],
+   "facing": -3.01479083107919
+  },
+  {
+   "tick": 7800,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 91.23496352051151,
+   "y": 301.46295431436744,
+   "contact": 6,
+   "nature": "at"
+  },
+  {
+   "tick": 7800,
+   "issuer": "red",
+   "target": 136,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 913.1683674258393,
+     "y": 508.7006487159541,
+     "mode": "walk",
+     "reverse": true
+    }
+   ],
+   "facing": -2.8963214447206527
   },
   {
    "tick": 8100,
    "issuer": "blue",
-   "target": 27,
+   "target": 64,
    "kind": "move",
    "waypoints": [
     {
-     "x": 472.9505756690478,
-     "y": 474.5645216300108,
-     "mode": "walk"
+     "x": 599.220675569992,
+     "y": 472.5035254076075,
+     "mode": "run"
     }
-   ],
-   "facing": 0.0232436126670943
+   ]
   },
   {
    "tick": 8100,
@@ -1210,31 +1382,39 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 1010.6985733561769,
-     "y": 203.4213301355142,
-     "mode": "walk"
+     "x": 852.9015114794968,
+     "y": 471.3572326432354,
+     "mode": "run"
     }
-   ],
-   "facing": 3.039189537756387
+   ]
   },
   {
    "tick": 8100,
    "issuer": "red",
-   "target": 136,
+   "target": 140,
+   "kind": "fire",
+   "x": 89.07617785520905,
+   "y": 281.5798045525499,
+   "contact": 6,
+   "nature": "at"
+  },
+  {
+   "tick": 8400,
+   "issuer": "blue",
+   "target": 46,
    "kind": "move",
    "waypoints": [
     {
-     "x": 973.0797989845264,
-     "y": 189.1544108802667,
-     "mode": "walk"
+     "x": 72.81818181818181,
+     "y": 426.45454545454544,
+     "mode": "run"
     }
-   ],
-   "facing": 2.9967102045583007
+   ]
   },
   {
    "tick": 8400,
    "issuer": "red",
-   "target": 132,
+   "target": 136,
    "kind": "move",
    "waypoints": [
     {
@@ -1245,35 +1425,56 @@
    ]
   },
   {
-   "tick": 8700,
+   "tick": 8400,
    "issuer": "red",
-   "target": 136,
+   "target": 140,
+   "kind": "fire",
+   "x": 87.99678502255837,
+   "y": 271.6382296716411,
+   "contact": 6,
+   "nature": "at"
+  },
+  {
+   "tick": 8700,
+   "issuer": "blue",
+   "target": 87,
    "kind": "move",
    "waypoints": [
     {
-     "x": 852.9015114794968,
-     "y": 471.3572326432354,
-     "mode": "run"
+     "x": 183.32011033869333,
+     "y": 676.3611485874487,
+     "mode": "walk"
     }
-   ]
+   ],
+   "facing": -0.2750439058319166
+  },
+  {
+   "tick": 8700,
+   "issuer": "red",
+   "target": 140,
+   "kind": "fire",
+   "x": 86.91739218990715,
+   "y": 261.69665479073234,
+   "contact": 6,
+   "nature": "at"
   }
  ],
  "checkpoints": {
-  "600": "a8f6d29038d7b45e",
-  "1200": "5f86d095f3e38b98",
-  "1800": "88cb41247a593e10",
-  "2400": "499e96cdc32a62aa",
-  "3000": "e9f50bcd4c7bb31d",
-  "3600": "7ac81f43431881e7",
-  "4200": "ad32c998e09087c4",
-  "4800": "30aaa437f57dafc0",
-  "5400": "9486aa0d4aac1a0a",
-  "6000": "27bd65a7ec79ac80",
-  "6600": "ea4f2fe7fb965cbd",
-  "7200": "398c372326313803",
-  "7800": "4413028a7bed0181",
-  "8400": "76a6e6cc65ceccc9",
-  "9000": "af124fc76a9546db"
+  "600": "6c419888c20a1d0a",
+  "1200": "cb0f3ad1c58e564f",
+  "1800": "94687fd54b1aa9dd",
+  "2400": "e89683bd7fe0849e",
+  "3000": "4145502f95766827",
+  "3600": "e7d20d282c46425a",
+  "4200": "8a15bfb989f8cc65",
+  "4800": "3c990c29617214f0",
+  "5400": "6a330de84f36b2d3",
+  "6000": "05282622d569884f",
+  "6600": "425d4d2d43fd4568",
+  "7200": "c8376bbebb414311",
+  "7800": "833b0d19484d54d5",
+  "8400": "817ebe006e3cc85a",
+  "9000": "62cf1bf3ca4b3376"
  },
- "catalogFingerprint": "a34d1eb207ae8e95"
+ "catalogFingerprint": "bcae8d46b474cec9"
 }

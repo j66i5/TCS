@@ -44,7 +44,7 @@ export function attackRun(data: DataSet, seed: number, attacker: "de" | "ru", wa
   let shots = 0, winner: AttackRun["winner"] = "defender", how = "time", aBroke = false, dBroke = false, taken = false;
   for (let k = 0; k < seconds * 60; k++) {
     if (k === 120) submitOrder(sim, { tick: k, issuer: "blue", target: aid, kind: "assault", x: ox, y: oy });
-    if (sid !== null && k >= 120 && (k - 120) % 1200 === 0) submitOrder(sim, { tick: k, issuer: "blue", target: sid, kind: "fire", x: ox, y: oy, heightM: 0.5 });
+    if (sid !== null && k >= 120 && (k - 120) % 1200 === 0) submitOrder(sim, { tick: k, issuer: "blue", target: sid, kind: "fire", x: ox, y: oy }); // (as the player's tap on a place: no aim height, so the fire spreads over the enemies known there, review step 6)
     for (const e of step(sim)) {
       if (e.kind === "shot.fired") shots++;
       if (e.kind === "radio" && e.key === "radio.broken") { if (e.side === "blue") aBroke = true; else dBroke = true; }

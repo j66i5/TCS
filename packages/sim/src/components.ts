@@ -87,6 +87,8 @@ export interface UnitMorale {
   firstContact: number;
   /** Since when its value has been below `unit.brokenValue` (-1 = it is not). */
   lowSince: number;
+  /** Review step 6 (`morale.unit.brokenPanicForS`): the tick since which half its own men have been panicked, or -1. */
+  panicSince?: number;
   /** Downed men of it with nobody coming to them, and since when there have been any (-1 = none). */
   uncared: number;
   uncaredSince: number;

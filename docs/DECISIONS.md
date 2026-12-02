@@ -11773,3 +11773,168 @@ simulation code changed; goldens untouched, no `golden:update`.
 pointed at; the side moving through an ambush sees at least 400 m of its way and its exit is in view or pointed at.
 The briefing scene has a fourth battle (the attacker of a counter-attack battle). New unit tests: the near view and
 `edgeMarker`, the counter-attack briefing on both sides, the campaign map kind, the waiting drone line, pins by kind.
+
+## 2026-12-02 — Review step 6: infantry attack realism, part 1: fire that spreads, heads that stay down, breaks without a clock, held buildings (whole-game review, step 6, items A-C)
+
+The review found that infantry fire and movement rarely works, that squads break on a timer, that the house-clear
+showcase never reaches the clearing drill, and that riflemen barely fire in some attacks. Part 1 deals with these
+three (A, B, C); fragments, the ambush and the radio items are part 2.
+
+**What a player will notice.**
+- **"Fire at that place" now covers the whole enemy position.** A squad ordered to fire at a place shares out the
+  enemies it knows within 30 m of it, one after the other, instead of all six rifles striking the one spot. Tapping
+  an enemy still puts every rifle on that man.
+- **Men under fire keep their heads down longer.** A pinned man gets up only when no round has passed near him for
+  4 s, behind a wall or in a building 8 s.
+- **Squads no longer break at two minutes on the dot.** A squad breaks when half its men have stayed panicked for
+  45 s (30 s once half its men are down). It can break in its first minute; it can also hold for many minutes.
+- **Men in a building hold longer.** They take a quarter less fear, do not run out into the street when they panic,
+  and a squad with half its men indoors takes three times as long to break.
+
+**What was wrong (measured on main 7785342 before any change).**
+- Attack lab, two squads against one behind a wall, 20 runs: the attack succeeded once (5 %; the review's own run
+  on an earlier build had 15 %). The assault squad broke in 16 runs, in 8 of them between 123 and 126 s: the
+  earliest moment `morale.unit.minBreakSeconds` = 120 allowed. With the clock set to 0 the same squads broke after
+  22-95 s; with it set to 600 they did not break and lost half their men instead. The clock only postponed the break.
+- The supporting squad fired 300 rounds a run at one point, the middle of the wall. A round suppresses men within
+  4 m of where it passes or strikes, so only the one or two defenders nearest the middle were held down: 36 % of the
+  defenders' time was spent pinned, 55 % steady and firing. They fired 244 rounds a run and hit 11 times.
+  Sharing the fire out by hand along the wall, without any other change, moved the assault squad 70 m closer before
+  it broke. Lowering the level of suppression that pins a man did nothing until it reached a value where a pinned
+  man could never get up again (not used).
+- House-clear scenario, 8 seeds: the defending squad broke in 5, four times within 108-189 s; the clearing drill
+  started in 1, no man of the attack got into the house in any. Two findings behind it: the defender's commander puts
+  one to three of the six men in the house and the rest outside it, and it is the men outside who are hit by the
+  attacker's 12 mortar bombs and rifles; and the scenario ends the moment the one defending squad breaks.
+- Riflemen, 3 seeds x 1200 s after the first direct round, share of rifleman-seconds: in the platoon attack the
+  attacker's riflemen are moving with no enemy in sight within range 48 % of the time, halted knowing of enemies but
+  seeing none 19 %, panicked or routed 12 %, firing 11 %; the defender's are halted seeing none 52 %, firing 14 %.
+  A rifleman who sees an enemy within range and does not fire: 0.2 % and 0.8 %. In the mounted battle the attacker's
+  riflemen are moving with no enemy in sight 54 %, panicked or routed 16 %, firing 0.7 %.
+
+**What changed** (all values data, `core/behaviour.json`; each key optional, without it the sim does what it did).
+- `drills.orderSpreadM` = **30** (`orders.ts`, the `fire` order): for an order to a unit that names no enemy and gives
+  no aim height, each man takes one of the enemies he knows within 30 m of the place (the k-th man the k-th of them,
+  by entity id), aims at him as he knows him and keeps the order's covering-fire rules (he fires into the cover the
+  man is behind). A man who knows nobody there fires at the place as before. An order with an aim height means the
+  point itself (a window, a slit; the labs' area fire).
+- `morale.states.unpinQuietS` = **4**, `unpinQuietCoverS` = **8** (`morale.ts` `nextBehaviour`): a pinned man whose
+  suppression has faded stays pinned until the last round near him (`fireFrom`) is that old; "cover" is what the
+  morale model already calls cover (indoors, low exposure on the foot grid, a fighting position).
+- `morale.unit.brokenPanicForS` = **45**, `brokenPanicLossFactor` = **0.33** (`morale.ts` `stepUnit`,
+  `Unit.morale.panicSince`): a unit breaks when at least `brokenPanicShare` of its own able men have been panicked or
+  routed for 45 s x (1 - 0.67 x its loss share) without a gap. The guard of `minBreakSeconds` since first contact and
+  its exception for heavy losses no longer apply; `minBreakSeconds` now only guards the time after a rally. The other
+  rules stand: morale below `brokenValue` for `brokenForS`, half the squads broken, and a top unit only after
+  `topBreakLossShare` of its men.
+- `morale.building` = `{ damp 0.75, stay true, heldShare 0.5, breakFactor 3 }`: a man indoors takes his blows x 0.75
+  (on top of the cover factor 0.8); a panicked man indoors does not start a flight; a unit with at least half its
+  able men on foot indoors needs 3 x as long before it breaks.
+- Attack lab: the supporting squad's order no longer gives an aim height (it is now the order a player's tap gives).
+- New lab mode `npm run lab -- house showcase [seeds] [seconds]`: the house-clear scenario per seed (when the
+  defender broke and with how many down, men in the house, the clearing drill, the first attacker inside).
+
+**Before and after.**
+
+Attack lab (`npm run lab -- attack`, 20 runs a case, Germany and Russia attacking in turn):
+
+| case | attack succeeded | how it ended | attacker down of 6 | defender down of 6 | mean s | rounds |
+|---|---|---|---:|---:|---:|---:|
+| one squad, defender behind the wall — before | 1 of 20 | attacker broke 5, lost half 14, defender broke 1 | 3.4 | 0.2 | 90 | 298 |
+| the same — after | 0 of 20 | attacker broke 14, lost half 6 | 3.1 | 0.2 | 78 | 259 |
+| one squad, defender in the open — before | 3 of 20 | attacker broke 2, lost half 15 | 3.3 | 0.8 | 44 | 127 |
+| the same — after | 3 of 20 | attacker broke 6, lost half 11 | 3.0 | 0.8 | 37 | 125 |
+| two squads, one supporting by fire — before | 1 of 20 | attacker broke 16 (8 at 123-126 s), lost half 2, time 1 | 2.5 | 0.6 | 177 | 861 |
+| the same — after | **12 of 20** | defender broke 10, lost half 2; attacker broke 5 (45-352 s), lost half 3 | 1.3 | 1.6 | 182 | 975 |
+
+An unsupported squad still fails against the wall, as the lab's acceptance wants; it now breaks earlier instead of
+waiting for the clock and losing a fourth man. Which change does what, the supported case on the final code:
+
+| variant | attack succeeded | note |
+|---|---|---|
+| all changes | 12 of 20 | |
+| without the spread (`orderSpreadM` 0) | 0 of 20 | the spread is what makes fire and movement work |
+| without the quiet rule | 14 of 20 | within the noise; the rule also keeps pinned attackers down longer |
+| with the old clock (`brokenPanicForS` removed) | 12 of 20 | 9 breaks again at 123-127 s |
+| without `morale.building` | 12 of 20 | no building in this lab |
+
+The same supported attack counted man by man (scratch census, same seeds): the defenders' time pinned 36 % -> 51 %,
+steady 55 % -> 27 %; rounds they fired 244 -> 69 a run, their hits 11.4 -> 5.1; the assault squad's men down
+1.7 -> 0.7; the supporting squad's rounds at a known enemy 6 -> 386 of 400. The suppression lab's table is unchanged
+(its fire order gives an aim height and its fire never pauses, so neither the spread nor the quiet rule shows there;
+the quiet rule is covered by unit tests).
+
+House (the target "the house-clear battle enters a room in most seeds" is **not met**):
+
+| measure | before | after |
+|---|---|---|
+| house-clear scenario, 8 seeds x 900 s: defender broke | seeds 2, 3, 4, 7, 8 at 108, 189, 178, 183, 837 s | seeds 2, 3, 4, 7 at 128, 222, 191, 291 s, with 2-3 of 6 men down |
+| the clearing drill started | 1 of 8 | 1 of 8 |
+| an attacker in the house | 0 of 8 | 0 of 8 |
+| house lab `clear`, 12 runs, "all in": house taken / rooms entered | 0 / 0 of 112 | 1 / 7 of 112 |
+| house lab `clear`, "mixed" | 1 / 10 of 112 | 2 / 20 of 112 |
+
+A held building now stiffens the men in it, but that is not what stops the showcase. What does, each seen in traces:
+(1) the defender's commander keeps half the squad outside the house, where the mortar bombs and rifles find it;
+(2) with every defender put inside by hand (scratch run, before the changes) the squad holds, but the two attacking
+squads do not get across the 200 m: in seed 2 one of them moved 130 m away from the house in six minutes, in seed 5
+the other was sent to clear the neighbouring house of the objective ring, and in 5 of 8 seeds the attack broke, with
+an attacker inside the house in 1; (3) a rough trial on open ground with every defender at a window of a brick house
+and two squads attacking from 150-300 m ended with the attackers shot down and the defenders neither hit nor
+suppressed (suppression 0.00 throughout): riflemen in the open do not see or suppress men at windows well enough. Fixing the showcase means
+work on the commander's siting and approach and on fire against windows; it is left for a step of its own, and
+`npm run lab -- house showcase` is there to track it.
+
+Riflemen who barely fire (C; 6 seeds x 1200 s, rounds per rifleman / riflemen who never fired):
+
+| battle, side | before | after |
+|---|---|---|
+| platoon, attacker (blue) | 23.2 / 33 % | 27.1 / 35 % |
+| platoon, defender (red) | 19.1 / 41 % | 14.7 / 50 % |
+| platoon-ru, defender (blue) | 20.0 / 42 % | 17.8 / 35 % |
+| platoon-ru, attacker (red) | 10.5 / 51 % | 14.3 / 48 % |
+| platoon-vehicles, attacker (blue) | 3.7 / 73 % | 2.3 / 75 % |
+| platoon-vehicles, defender (red) | 5.3 / 81 % | 6.5 / 82 % |
+
+No real change, and none was aimed at: the census above shows that riflemen who see an enemy within range do fire
+(under 1 % of the time they do not). They fire little because for most of a battle they see nobody: they are
+walking up, or lying where the enemy is known but out of sight, and in the mounted battle the carriers' guns decide
+the fight before the dismounted men are in range. Making them fire more would mean firing at places where the enemy
+was last known; that exists for return fire and was not widened here without an owner decision.
+
+Platoon balance (`npm run batch`, seeds 1-10, 1200 s):
+
+| scenario | winners before | winners after | men down before (blue / red) | after | speed before | after |
+|---|---|---|---|---|---:|---:|
+| platoon (Germany attacks) | blue 5, red 5 | blue 5, red 5 | 19.1 / 10.5 | 18.6 / 11.1 | 43x | 44x |
+| platoon-ru (Russia attacks) | blue 7, red 3 | blue 5, red 5 | 7.2 / 20.4 | 8.7 / 18.0 | 53x | 60x |
+
+The attacker wins 5 of 10 in both now (Russia attacking 3 before). Headless speed is unchanged within the noise (the
+new work per man is one comparison; platoon-ru's battles end sooner).
+
+**Not done, and why.**
+- The house-clear showcase (above): not met, cause known, a step of its own.
+- Riflemen (above): measured and explained, not changed.
+- The level of suppression that pins a man, the suppression per round and its decay are unchanged: the lab showed that
+  where the rounds go mattered, not how much each counts.
+- A player's tap on one enemy still puts the whole squad's fire on that one man (the order names him). Spreading
+  that too would change what "fire at him" means; an owner decision.
+- The AI commander's fire orders are given man by man and already spread; they are unchanged.
+
+**Goldens** regenerated once (`npm run golden:update`; the no-interiors goldens untouched): the new data keys change
+the catalog fingerprint and the break and pin rules change every battle with a firefight.
+
+**Checks.** New unit tests `packages/sim/test/review6-infantry.test.ts` (13): the quiet rule in the open and in cover
+and its absence without the key; the break after the panic time, sooner with losses, restarted by a spell without
+panic, the old clock without the key; three times as long for a unit held indoors; `heldIndoors`; less shock indoors;
+no flight from indoors; the spread of ordered fire, its radius, and that an aim height or a named enemy switches it
+off.
+Two existing tests met a battle that now goes differently and were adapted, not weakened in what they check:
+`tanks-ai.test.ts` (carrier siting: in its seed one of the defence's carriers is shot out at 87 s, and a crew that has
+bailed out has no vehicle to measure) and `areafire.test.ts` (the squad a tank fires at in the crops can now break and
+run back inside its first two minutes; the test follows the men instead of a fixed spot and asks for two bursts, not
+three). `lab-house.test.ts` has a row test for the new showcase mode. `npm run typecheck`, `lint`, `lint:data`: clean.
+`npm test`: 224 files, the three files above red before the goldens and the two adaptations, green after (57 tests
+re-run); the timing tests were not run (they fail on this machine on main too; the batches' headless speed is in the
+table above). Goldens changed: demo, fixture-s7, fixture-cart-s3, hold-resupply, hold-resupply-ru, house-clear,
+platoon-vehicles, platoon-vehicles-tanks, platoon-vehicles-wheeled, shootout, vehicles, village-occupy (seed 1 each).

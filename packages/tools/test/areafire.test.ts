@@ -20,11 +20,18 @@ function setup(input: BattleInput, fire: "free" | "return" | "hold", ammo?: "con
 }
 
 /** Run, with the men lying down in the crops after 8 s; the area-fire events of the hull. */
+/** Each area burst's distance to the nearest of the red squad's men (able or down) when it was fired. */
+const NEAR_M = new WeakMap<object, number>();
+function nearestRedM(s: { sim: Sim; red: EntityId }, x: number, y: number): number {
+  let best = Infinity;
+  for (const m of s.sim.state.unit.req(s.red).members) { const t = s.sim.state.transform.get(m); if (t) best = Math.min(best, Math.hypot(t.x - x, t.y - y)); }
+  return best;
+}
 function lose(s: { sim: Sim; vid: EntityId; red: EntityId }, seconds: number): Extract<SimEvent, { kind: "vehicle.areaFire" }>[] {
   const out: Extract<SimEvent, { kind: "vehicle.areaFire" }>[] = [];
   for (let k = 0; k < seconds * 60; k++) {
     if (k === 8 * 60) submitOrder(s.sim, { tick: s.sim.state.tick, issuer: "red", target: s.red, kind: "posture", posture: "prone" });
-    for (const e of step(s.sim)) if (e.kind === "vehicle.areaFire" && e.vehicle === s.vid) out.push(e);
+    for (const e of step(s.sim)) if (e.kind === "vehicle.areaFire" && e.vehicle === s.vid) { out.push(e); NEAR_M.set(e, nearestRedM(s, e.x, e.y)); }
   }
   return out;
 }
@@ -33,9 +40,12 @@ describe("area fire", () => {
   it("a crew that loses men in crops keeps firing at the place, then stops as its weight fades", () => {
     const s = setup(areaFireLayout(data, "ru", "t90m-ekipazh", "de", 600, 1, true, 260), "free");
     const ev = lose(s, 260);
-    expect(ev.length).toBeGreaterThan(2);
-    // every burst lands within the place's circle round where the men were (x 700, y 292-307)
-    for (const e of ev) expect(Math.hypot(e.x - 700, e.y - 300)).toBeLessThan(60);
+    // (Review step 6: the men in the crops break and are seen sooner in this seed; two bursts at the place, not three.)
+    expect(ev.length).toBeGreaterThanOrEqual(2);
+    // every burst lands within the place's circle round where the men are or were (they start at x 700, y 292-307;
+    // review step 6: a squad shot at by a tank may now break and run back within its first two minutes, and the place
+    // the crew fires at goes with the men it last saw)
+    for (const e of ev) expect(Math.min(Math.hypot(e.x - 700, e.y - 300), NEAR_M.get(e) ?? Infinity)).toBeLessThan(60);
     // it stops by itself: nothing in the last minute (contacts at most 120 s old)
     expect(ev[ev.length - 1]!.tick / 60).toBeLessThan(200);
     // the place it fired at first weighs less by the end (its men unseen since)

@@ -274,6 +274,16 @@ firing and reloading one (`missileHaltedMps`), how often the gunner's sight line
 (`missileSightSeconds`), the share of the view below which he loses the target (`missileSeenFloor`), and his chance
 of losing the missile when his own hull is struck (`missileHitLoseChance`).
 
+Review step 6 (2026-12-02, infantry attack realism; game values, low, the same for every side): `drills.orderSpreadM`
+(a unit's ordered fire at a place is spread over the enemies its men know within this distance of it; an order that
+names an enemy or gives an aim height is not spread; leave the key out for every rifle at the one point); `morale.states.unpinQuietS` / `unpinQuietCoverS` (a pinned man gets up only after this
+long without a round near him; the second behind cover); `morale.unit.brokenPanicForS` (a unit breaks once half its
+men have been panicked for this long; with the key the old clock `minBreakSeconds` since first contact no longer
+applies, it only guards the time after a rally) and `brokenPanicLossFactor` (that time at a loss share of 1, as a
+factor: 0.33 = a third); `morale.building` (`damp`: factor on the blows a man indoors takes; `stay`: panicked indoors
+he does not run out; `heldShare` / `breakFactor`: a unit with this share of its men indoors needs that many times as
+long to break). Each is optional: without it the sim behaves as before (the sim's test catalog has none).
+
 ## Add a grenade or launcher round
 
 Two entries in `factions/<id>/ammunition.json`: the munition and one of its fragments.

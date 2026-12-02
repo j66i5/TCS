@@ -252,7 +252,11 @@ small puff. What happens when a bullet meets a man is described under "Getting h
 
 ## Shooting
 
-A soldier's rifle holds one magazine; his other magazines are items in his load. A **fire order** names a point.
+A soldier's rifle holds one magazine; his other magazines are items in his load. A **fire order** names a point. A
+unit ordered to fire at a place **spreads its fire** (review step 6): each man takes one of the enemies he knows
+within 30 m of the place, the first man the first, the second the next, and so on round, so every known enemy there
+has rounds coming at him; a man who knows of nobody there fires at the place itself. Tapping an enemy still
+puts every rifle on that one man, and an order to a single soldier is his alone.
 Each man of the unit turns to it and fires at the rate the range calls for: aimed single shots every 2–3
 seconds beyond about 100 m, about a shot a second closer, short bursts inside 30 m. Every shot takes one round
 out of the magazine in his weapon. When it is empty he changes it (about 3 seconds) and keeps the empty one;
@@ -1100,7 +1104,9 @@ From it follow his **states**, each with a margin so that nobody flickers betwee
 
 - **shaken** below 60 % (steady again at 70 %): fires at 0.7 the rate and aims worse;
 - **pinned** when suppression reaches his quality's level (conscripts sooner, veterans later, sooner when shaken), or
-  below 40 % while under fire: flat, does not move, fires a third as often;
+  below 40 % while under fire: flat, does not move, fires a third as often. **Heads stay down** (review step 6): he
+  gets up again only once no round has come near him for 4 s — 8 s when he lies behind cover (a wall, a building, a
+  fighting position), where staying down costs him nothing. One round every few seconds close to him keeps him down;
 - **panicked** below 25 % (a little earlier or later by his nerve; at least 20 s, until he is back at 40 %): he does
   not fire. Under heavy fire or with an enemy close he cowers where he is; otherwise he **runs back** 50-150 m from the
   enemy he knows and lies down there.
@@ -1111,9 +1117,14 @@ up to half (more for a good leader, less under fire); a runner stops. Each man a
 man recovers on his own, more slowly.
 
 Every second each **unit** gets a morale value (the mean of its men) and a state: shaken, pinned, or **broken** when
-half its able men have panicked or its morale stays below 22 % for 20 s — but never in its first two minutes under fire
-(counted from the first time its own men are fired on) unless it has lost half its men, and never within two minutes
-of rallying. Each man counts once as a loss however often he is hit (down, then dead, or down, then a prisoner); a man
+half its able men have **stayed** panicked for a while, or its morale stays below 22 % for 20 s. "A while" is 45 s
+for a unit that has lost nobody and shorter the more men it has lost (37 s with a quarter down, 30 s with half down);
+the count starts again whenever fewer than half are panicked, for example because the leader rallied a man. Until
+review step 6 a unit could not break in its first two minutes under fire, and then broke on the second: that clock
+is gone. A unit still never breaks within two minutes of rallying. **A held building stiffens a unit**: a man indoors
+takes a quarter less fear from the same blows, a panicked man indoors cowers where he is instead of running out into
+the street, and a unit with at least half its men indoors needs three times as long (135 s without losses) before it
+breaks. Each man counts once as a loss however often he is hit (down, then dead, or down, then a prisoner); a man
 who comes round counts no more. Squads can break on their own (they run back about 150 m and rally once nothing has
 been fired at their own men for 30 s, or sooner when the platoon leader comes over once they have stopped running:
 8 s); the platoon breaks — and loses the battle — when half its men panic or half its squads have broken, and only

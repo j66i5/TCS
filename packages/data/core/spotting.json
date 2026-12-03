@@ -112,6 +112,12 @@
     "crawlBelowMps": 0.6,
     "proneGroundM": 250,
     "proneGroundEyeM": 1.6,
+    "wait": {
+      "groundM": 60,
+      "heatShare": 0.05,
+      "heatM": 250,
+      "afterS": 60
+    },
     "firingHalfM": 200,
     "firingVisibilityFloorDay": 0.25,
     "cueBearingDeg": 10,

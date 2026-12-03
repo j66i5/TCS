@@ -254,7 +254,7 @@ describe("back-blast and rooms (owner Q20)", () => {
     const tt = sim.state.transform.req(target);
     submitOrder(sim, { tick: 0, issuer: "blue", target: gunner, kind: "fire", x: tt.x, y: tt.y, contact: target, nature: "at" });
     let launched = 0, unable = 0;
-    run(sim, 6, (e) => { if (e.kind === "grenade.launched") launched++; if (e.kind === "radio" && e.key === "radio.unable") unable++; });
+    run(sim, 6, (e) => { if (e.kind === "grenade.launched") launched++; if (e.kind === "radio" && e.key.startsWith("radio.unable")) unable++; });
     expect(launched).toBe(0);
     expect(unable).toBe(1);
   });

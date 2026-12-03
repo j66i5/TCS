@@ -92,6 +92,9 @@ export interface VehicleRT {
 /** A roof: a flat lid on a building's walls (M2.4). */
 export interface RoofRT {
   id: number; footprint: readonly number[]; heightM: number; material: number; thicknessM: number;
+  /** Review step 6: the steel a round through the top lid must pass (mm): the structure plus the kind's `roofLayers`
+   *  (tiles, a ceiling). The floors between storeys (`slabs`) are material x thicknessM alone. */
+  topSteelMm: number;
   /**
    * M7.5c: floors between storeys (heights above the ground, ascending), of the roof's material and thickness
    * (plan §7.9); empty for a building without an interior. Stairwell holes are ignored (plan §7.10).
@@ -427,7 +430,10 @@ export function buildBallistics(map: MapDef, catalog: Catalog, index: MapIndex, 
     const kind = catalog.terrain.buildings[bd.kind];
     const slabs: number[] = [];
     if (bd.interior) for (let k = 1; k < bd.storeys; k++) slabs.push(k * bd.storeyHeightM);
-    return { id: bd.id, footprint: bd.footprint, heightM: bd.storeys * bd.storeyHeightM, material: matIndex(kind?.roofMaterial ?? bd.wallMaterial), thicknessM: kind?.roofThicknessM ?? 0.05,
+    const rm = matIndex(kind?.roofMaterial ?? bd.wallMaterial), rt = kind?.roofThicknessM ?? 0.05;
+    let topSteelMm = materials[rm]!.resistance * rt * 1000;
+    for (const l of kind?.roofLayers ?? []) topSteelMm += materials[matIndex(l.material)]!.resistance * l.thicknessM * 1000;
+    return { id: bd.id, footprint: bd.footprint, heightM: bd.storeys * bd.storeyHeightM, material: rm, thicknessM: rt, topSteelMm,
       slabs, innerFrom: index.interiorOf[bi * 2]!, innerTo: index.interiorOf[bi * 2 + 1]! };
   });
   const roofBuckets: number[][] = Array.from({ length: index.bcols * index.brows }, () => []);

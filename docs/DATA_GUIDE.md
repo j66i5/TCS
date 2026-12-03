@@ -274,6 +274,18 @@ firing and reloading one (`missileHaltedMps`), how often the gunner's sight line
 (`missileSightSeconds`), the share of the view below which he loses the target (`missileSeenFloor`), and his chance
 of losing the missile when his own hull is struck (`missileHitLoseChance`).
 
+Review step 6 part 2 and verification fixes (2026-12-02; game values, low): an ammunition's `explosive.spray`
+`{ halfAngleDeg, share }` (a round that comes down steeply: that share of its fragments within that angle of the
+horizontal; absent: evenly in all directions; the three mortar bombs have 20 degrees and 0.8); a building kind's
+`roofLayers` (material and thickness of what lies on and under the top of the building only: tiles, a ceiling; the
+floors between storeys do not have them); `spotting.json` `conceal.wait` `{ groundM, heatShare, heatM, afterS }` (a
+man lying still whose unit holds an ambush laid for `afterS` seconds, or since before the battle, and who lies
+among plants or in a dug position: `groundM` replaces `proneGroundM`; a thermal sight far off gets `heatShare` of
+his heat, all of it within about `heatM`; on bare ground the block does nothing); `behaviour.json`
+`drills.ambushPosture` (the posture halted men on foot outdoors take when an ambush is laid);
+`morale.unit.brokenSquadShare` is now 0.51 (more than half the squads: one of two does not break the parent). The
+radio refusals `radio.unable.<reason>` are in `strings.en.json` (`orders.ts` `unableKey` picks the reason).
+
 Review step 6 (2026-12-02, infantry attack realism; game values, low, the same for every side): `drills.orderSpreadM`
 (a unit's ordered fire at a place is spread over the enemies its men know within this distance of it; an order that
 names an enemy or gives an aim height is not spread; leave the key out for every rifle at the one point); `morale.states.unpinQuietS` / `unpinQuietCoverS` (a pinned man gets up only after this

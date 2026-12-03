@@ -384,7 +384,9 @@ export function dangerRadiusM(ctx: SimContext, ammoId: string): number {
   if (!ex) return 0;
   const bal = ctx.catalog.ballistics, dg = bal.fragments.danger;
   const blast = bal.blast.injuryScaledM * pow(ex.fillingKg, 1 / 3);
-  const frag = dg ? sqrt((ex.fragmentCount * dg.presentedAreaM2) / (4 * PI * dg.hitChance)) : 0;
+  // (Review step 6: a round with a side spray throws `share` of them within `halfAngleDeg` of the horizontal: denser there.)
+  const dense = ex.spray ? Math.max(1, ex.spray.share / sin((ex.spray.halfAngleDeg * PI) / 180)) : 1;
+  const frag = dg ? sqrt((ex.fragmentCount * dense * dg.presentedAreaM2) / (4 * PI * dg.hitChance)) : 0;
   return Math.max(blast, frag);
 }
 

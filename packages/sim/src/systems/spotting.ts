@@ -32,6 +32,7 @@ import type { SoldierState } from "../components";
 import type { SimContext } from "../context";
 import type { EventSink, SimEvent } from "../events";
 import { secondsToTicks, staggerFirst, TICK_HZ, type EntityId } from "../ids";
+import { inPosition } from "../positions";
 import { isAble } from "../impair";
 import { flareLightAt } from "../flares";
 import { deviceLive } from "../power";
@@ -175,7 +176,7 @@ export function spottingSystem(ctx: SimContext, state: SimState, events: EventSi
       const view = look <= front ? 1 : look <= side ? D.sideFactor : D.rearFactor;
       let rate = D.baseRatePerS * pow(D.referenceRangeM / Math.max(D.minRangeM, dist), D.rangeExponent) * tg.size * tg.motion * view * own * sensor;
       if (tg.fireX > 0) rate *= firingAt(tg, dist);
-      if (tg.groundK > 0 && sensor > 0) { const g = d2 * tg.groundK * eyeK; rate *= Math.max(1 / (1 + g * g), heat / sensor); } // (thermal: heat shows through the grass)
+      if (tg.groundK > 0 && sensor > 0) { const g = d2 * tg.groundK * eyeK; let hs = tg.groundHeat; if (hs < 1) { const h = d2 * tg.groundHeatK, near = 1 / (1 + h * h); if (near > hs) hs = near; } rate *= Math.max(1 / (1 + g * g), (heat / sensor) * hs); } // (thermal: heat shows through the grass; less of a man in wait, the less the farther off)
       // (Only while looking for him: a man already seen is kept anyway.)
       if (nCue > 0 && idx < 0 && cued(nCue, dx, dy, dist, tg.x, tg.y)) rate *= CC.factor;
       if (idx >= 0) rate *= tg.keep;
@@ -415,6 +416,9 @@ interface SoldierTarget {
    *  to an observer on the ground (step 3; from higher up the range is scaled down, `proneGroundEyeM`); 0 also for a
    *  man not on the ground (a roof, an upper floor). */
   groundK: number;
+  /** Review step 6: the share of his heat a thermal sight gets through that term (1; a man in wait: from far off
+   *  conceal.wait.heatShare, rising to all of it close in: 1 / (1 + (d² x groundHeatK)²), heatM). */
+  groundHeat: number; groundHeatK: number;
 }
 
 /** How much more his firing shows him at this range (sight realism step 3): the full factor at night or close, by
@@ -537,14 +541,14 @@ function soldierTargets(ctx: SimContext, state: SimState): SoldierTarget[] {
     const v = cell >= 0 && cell < map.vegetation.length ? map.vegetation[cell]! : 0;
     const vegTopZ = v > 0 ? g + B.vegHeightM[v - 1]! : -Infinity;
     let r = targets[n];
-    if (!r) { r = { id: 0, side: "", x: 0, y: 0, z: 0, size: 0, motion: 0, firing: false, moving: false, vegTopZ: 0, flash: 0, lit: 0, heat: 1, top: 0, keep: 1, fireX: 0, fireDark: 1, fireInvHalf: 0, fireFloor: 0, unblend: 1, groundK: 0 }; targets[n] = r; }
+    if (!r) { r = { id: 0, side: "", x: 0, y: 0, z: 0, size: 0, motion: 0, firing: false, moving: false, vegTopZ: 0, flash: 0, lit: 0, heat: 1, top: 0, keep: 1, fireX: 0, fireDark: 1, fireInvHalf: 0, fireFloor: 0, unblend: 1, groundK: 0, groundHeat: 1, groundHeatK: 0 }; targets[n] = r; }
     r.vegTopZ = vegTopZ; r.id = tid; r.side = ti.side; r.x = tt.x; r.y = tt.y; r.z = g + tt.z + TARGET_POINT_M[ts.posture];
     r.size = D.postureSize[ts.posture]; r.top = D.drone?.postureSize[ts.posture] ?? r.size; r.moving = moving; r.firing = firing;
     // (Step 3: a prone man moving slowly, crawling, shows less than one walking.)
     const crawl = C !== null && ts.posture === "prone" && speed < C.crawlBelowMps;
     r.motion = !moving ? 1 : speed > D.runningAboveMps ? D.runningFactor : crawl ? C!.crawlFactor : D.movingFactor;
     let fireF = D.firingFactor;
-    r.keep = keepK; r.unblend = 1; r.groundK = 0;
+    r.keep = keepK; r.unblend = 1; r.groundK = 0; r.groundHeat = 1;
     r.fireDark = dark; r.fireInvHalf = fireInvHalf; r.fireFloor = fireFloor;
     // A guided missile launched from his post moments ago (M9.3b): its flash, dust and smoke show him more.
     const launched = ts.launchTick !== undefined && tick - ts.launchTick <= launchTicks;
@@ -574,7 +578,18 @@ function soldierTargets(ctx: SimContext, state: SimState): SoldierTarget[] {
       // Lying still: grass, furrows and small folds of the ground hide more of him the flatter the view, i.e. the
       // farther off the observer (crawling or firing he shows; drones look down and are not affected; not on a roof or
       // an upper floor; an observer looking down from higher up sees him as if nearer, proneGroundEyeM).
-      if (still && ts.posture === "prone" && !indoors && tt.z < 0.5) r.groundK = 1 / (C.proneGroundM * C.proneGroundM);
+      if (still && ts.posture === "prone" && !indoors && tt.z < 0.5) {
+        // (Review step 6: a man lying in wait, his unit's ambush not yet sprung, has chosen his spot: a fold, a bank,
+        // a furrow hides more of him, and from a thermal sight too.)
+        // Verification fix: only where there is something to hide in (plants, or a dug position) and once the
+        // ambush has lain `afterS` (one laid before the battle, tick 0, has): the order alone hid six men on a mown
+        // field from 150 m. Close in a thermal sight gets all his heat again (`heatM`).
+        const amb = C.wait !== undefined ? state.unit.get(ti.unit)?.ambush : undefined;
+        const W = amb !== undefined && (amb.tick === 0 || tick - amb.tick >= secondsToTicks(C.wait!.afterS ?? 0)) && (v > 0 || inPosition(ctx, state, tid)) ? C.wait! : null;
+        const gm = W !== null ? W.groundM : C.proneGroundM;
+        r.groundK = 1 / (gm * gm);
+        if (W !== null) { r.groundHeat = W.heatShare; r.groundHeatK = W.heatM !== undefined ? 1 / (W.heatM * W.heatM) : 0; }
+      }
       if (still && (v > 0 || indoors)) {
         // His conspicuity where he lies, among plants or in a room (clutter he can blend into; drawn once there for
         // each posture he takes — review fix: kneeling to look and lying down again on the spot keeps both values —
@@ -814,7 +829,7 @@ function crewScan(
     const idx = os.seen.findIndex((e) => e.target === tg.id);
     let rate = D.baseRatePerS * pow(D.referenceRangeM / Math.max(D.minRangeM, dist), D.rangeExponent) * tg.size * tg.motion * own * sensor;
     if (tg.fireX > 0) rate *= firingAt(tg, dist);
-    if (tg.groundK > 0 && sensor > 0) { const g = d2 * tg.groundK; rate *= Math.max(1 / (1 + g * g), heat / sensor); } // (thermal: heat shows through the grass)
+    if (tg.groundK > 0 && sensor > 0) { const g = d2 * tg.groundK; let hs = tg.groundHeat; if (hs < 1) { const h = d2 * tg.groundHeatK, near = 1 / (1 + h * h); if (near > hs) hs = near; } rate *= Math.max(1 / (1 + g * g), (heat / sensor) * hs); } // (thermal: heat shows through the grass; less of a man in wait, the less the farther off)
     if (idx >= 0) rate *= tg.keep;
     const u = nextFloat(state.rng, Streams.spotting);
     if (u >= 1 - exp(-rate * scanS)) continue;

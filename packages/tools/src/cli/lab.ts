@@ -3,7 +3,7 @@ import { buildCatalog } from "@tcs/data";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { casualtyLab, casualtyLabMarkdown } from "../labs/casualty";
-import { fragmentationLab, fragmentationLabMarkdown } from "../labs/fragmentation";
+import { fragmentationBombs, fragmentationBombsMarkdown, fragmentationLab, fragmentationLabMarkdown } from "../labs/fragmentation";
 import { sightLab, sightLabMarkdown } from "../labs/sight";
 import { sightRealismLab, sightRealismMarkdown, spottingLab, spottingLabMarkdown } from "../labs/spotting";
 import { engageLab, engageLabMarkdown } from "../labs/engage";
@@ -119,7 +119,7 @@ const LABS: Record<string, () => string> = {
   protection: () => { const d = loadData(), n = Number(process.argv[3] ?? 3); return `# Protection lab\n\n${protectionLabMarkdown(protectionLab(d, n))}\n\n${breachLabMarkdown(breachLab(d, n), chanceTable(buildCatalog(d, ["de", "ru"])))}\n`; },
   range: () => `# Firing range lab\n\n${rangeLabMarkdown(rangeLab(loadData()))}\n`,
   casualty: () => `# Casualty lab\n\n${casualtyLabMarkdown(casualtyLab(loadData()))}\n`,
-  fragmentation: () => `# Fragmentation lab\n\n${fragmentationLabMarkdown(fragmentationLab(loadData()))}\n`,
+  fragmentation: () => `# Fragmentation lab\n\n${fragmentationLabMarkdown(fragmentationLab(loadData()))}\n\n${fragmentationBombsMarkdown(fragmentationBombs(loadData()))}\n`,
   sight: () => `# Line-of-sight lab\n\n${sightLabMarkdown(sightLab(loadData()))}\n`,
   spotting: () => { const d = loadData(); return `# Spotting lab\n\n${spottingLabMarkdown(spottingLab(d))}\n\n${sightRealismMarkdown(sightRealismLab(d, Number(process.argv[3] ?? 20)))}\n`; },
   engage: () => `# Engage lab\n\n${engageLabMarkdown(engageLab(loadData(), Number(process.argv[3] ?? 12)))}\n`,

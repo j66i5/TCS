@@ -13,7 +13,7 @@ import { fitBatteries, loadWithBatteries } from "./power";
 import { nextNormal, Streams } from "./rng";
 import { MORALE_SOURCES } from "./components";
 import type { Catalog, VehicleDef } from "./catalog";
-import { updateImpairment, rosterStatus } from "./impair";
+import { isAble, updateImpairment, rosterStatus } from "./impair";
 import { createState, newEntity, type SimState, type SimView } from "./state";
 import type { SimContext } from "./context";
 import { EventSink } from "./events";
@@ -330,6 +330,9 @@ export function addUnit(
     const sid = addSoldier(state, rec, id, side, faction, placements, catalog, vt);
     unit.members.push(sid);
     if (i === u.leaderIndex) unit.leader = sid;
+    // (Review step 6: men who start the battle lying in wait lie, they do not stand in the open beside the road.)
+    const wait = start?.ambushM !== undefined ? catalog.behaviour.drills.ambushPosture : undefined, ws = state.soldier.req(sid);
+    if (wait !== undefined && vid === undefined && isAble(ws) && ws.mount === undefined && ws.captive === null) ws.posture = wait;
   });
   if (vid !== undefined) seatCrew(state, id, vid, unit.members, placements, catalog);
   if (u.carrierId !== undefined) {

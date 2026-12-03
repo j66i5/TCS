@@ -342,7 +342,7 @@ export function projectileSystem(ctx: SimContext, state: SimState, events: Event
     }
 
     // ---- roofs: a flat lid at wall height over each building's footprint
-    let tRoof = 2, roofIdx = -1;
+    let tRoof = 2, roofIdx = -1, roofTop = false;
     if (nearRoof && (dz > 1e-9 || dz < -1e-9)) {
       // Every roof whose bucket the path touches (not only those over its two ends: a steep round can enter
       // and leave a small house within one tick).
@@ -360,13 +360,13 @@ export function projectileSystem(ctx: SimContext, state: SimState, events: Event
             if ((b0 > 0) === (b1 > 0)) continue;
             const t = b0 / (b0 - b1);
             if (t >= tRoof || t > tHit || !inPoly(rf.footprint, x0 + t * dx, y0 + t * dy)) continue;
-            tRoof = t; roofIdx = list[q]!;
+            tRoof = t; roofIdx = list[q]!; roofTop = false;
           }
           const a0 = g0 - rf.heightM, a1 = g1 - rf.heightM;
           if ((a0 > 0) === (a1 > 0)) continue;
           const t = a0 / (a0 - a1);
           if (t >= tRoof || t > tHit || !inPoly(rf.footprint, x0 + t * dx, y0 + t * dy)) continue;
-          tRoof = t; roofIdx = list[q]!;
+          tRoof = t; roofIdx = list[q]!; roofTop = true;
         }
       }
     }
@@ -661,7 +661,8 @@ export function projectileSystem(ctx: SimContext, state: SimState, events: Event
       }
       const endR = sq(speed2), speedR = rs / (1 + a * tRoof);
       const cosR = (vz < 0 ? -vz : vz) / endR;
-      const needR = (matR.resistance * rf.thicknessM * 1000) / (cosR < 0.05 ? 0.05 : cosR);
+      // (Review step 6: the top lid with its tiles and ceiling, `topSteelMm`; a floor between storeys the structure alone.)
+      const needR = (roofTop ? rf.topSteelMm : matR.resistance * rf.thicknessM * 1000) / (cosR < 0.05 ? 0.05 : cosR);
       const vEffR = matR.breaks && speedR > am.penCapV ? am.penCapV : speedR;
       const canR = am.penSteelMm * pow(vEffR / am.penV, bal.penetrationVelocityExponent);
       if (canR > needR) {

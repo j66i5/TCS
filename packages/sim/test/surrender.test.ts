@@ -238,7 +238,7 @@ describe("who knows, who holds fire (M6.6)", () => {
     submitOrder(sim, { tick: sim.state.tick, issuer: "red", target: rid, kind: "fire", x: 10, y: 10, contact: a });
     const ev = run(sim, 3);
     for (const m of red) expect(sim.state.fire.has(m)).toBe(false);
-    expect(ev.some((e) => e.kind === "radio" && e.side === "red" && e.key === "radio.unable")).toBe(true);
+    expect(ev.some((e) => e.kind === "radio" && e.side === "red" && e.key === "radio.unable.givenUp")).toBe(true);
     submitOrder(sim, { tick: sim.state.tick, issuer: "red", target: rid, kind: "fire", x: 12, y: 10 });
     run(sim, 5);
     expect(red.some((m) => sim.state.fire.has(m))).toBe(true);

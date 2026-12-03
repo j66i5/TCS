@@ -212,7 +212,8 @@ export function consolidateSystem(ctx: SimContext, state: SimState, events: Even
     // (Quiet since the squad was last fired on, or since the battle began; halted for `haltS`, not on the march.)
     if (!halted(state, u)) { delete u.haltedTick; continue; }
     u.haltedTick ??= state.tick;
-    if (state.tick - (u.ownFireTick ?? 0) >= secondsToTicks(C.quietS) && state.tick - u.haltedTick >= secondsToTicks(C.haltS)) evenOut(ctx, state, events, C, u);
+    // (Review step 6: not while it lies in ambush: nobody gets up and walks over with magazines in front of the enemy.)
+    if (u.ambush === undefined && state.tick - (u.ownFireTick ?? 0) >= secondsToTicks(C.quietS) && state.tick - u.haltedTick >= secondsToTicks(C.haltS)) evenOut(ctx, state, events, C, u);
   }
   for (const [pid, p] of state.rear.entries()) {
     if (p.kind !== "medical" || (state.tick + pid) % every !== 0) continue;

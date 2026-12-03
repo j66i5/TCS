@@ -165,7 +165,7 @@ describe("Verwundetennest (M10.5)", () => {
     // A man who is not wounded cannot be evacuated (nobody to carry back).
     submitOrder(b.sim, { tick: st.tick, issuer: "blue", target: b.id("r0"), kind: "evacuate" });
     b.run(1);
-    expect(of(b.events, "radio").some((e) => e.key === "radio.unable")).toBe(true);
+    expect(of(b.events, "radio").some((e) => e.key === "radio.unable.medical")).toBe(true);
   });
 
   it("save and load mid-carry give the same battle", () => {

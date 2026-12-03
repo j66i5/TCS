@@ -550,7 +550,7 @@ export function resupplyAtOrder(ctx: SimContext, state: SimState, events: EventS
     return isAble(s) && s!.impair.canWalk && s!.impair.canUseArms && !isMounted(s) && s!.carrying === undefined && s!.atNest === undefined && s!.intent?.kind !== "care"
       && s!.mental.behaviour !== "routed" && s!.mental.behaviour !== "panicked" && s!.captive === null;
   });
-  if (able.length === 0) return { unable: "radio.unable" };
+  if (able.length === 0) return { unable: "radio.unable.noMen" }; // (review step 6: the reason, not "unable" alone)
   // (Not while the squad is being fired on.)
   const units = new Set(able.map((m) => state.identity.req(m).unit));
   for (const u of units) if (state.tick - (state.unit.get(u)?.ownFireTick ?? -1e9) < secondsToTicks(S.take.underFireS)) return { unable: "radio.supplyUnderFire" };
@@ -957,7 +957,10 @@ export function pickSupplyBearers(ctx: SimContext, state: SimState, uid: EntityI
 export function sendBearers(ctx: SimContext, state: SimState, events: EventSink, uid: EntityId, own: boolean): true | { unable: string } {
   const S = ctx.catalog.supply, B = S?.bearers;
   const u = state.unit.get(uid);
-  if (!S || !B || !u || ctx.rules.resupply === false || !asks(u)) return { unable: "radio.unable" };
+  // (Review step 6: the reason. No supply chain in this battle; or a unit bearers are not sent to: a platoon's top
+  // unit, a crew, an off-map asset.)
+  if (!S || !B || ctx.rules.resupply === false) return { unable: "radio.supplyNone" };
+  if (!u || !asks(u)) return { unable: "radio.unable.supply" };
   if (bearersFor(state, uid).length > 0) return { unable: "radio.bearersComing" };
   const top = topOf(state, uid), pid = supplyPointOf(state, top);
   let point = pid === null ? undefined : state.rear.get(pid)?.cache;

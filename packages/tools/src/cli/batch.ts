@@ -114,6 +114,9 @@ interface Row {
   pow: Record<string, SideRecord["pow"]>;
   /** M11.8 per side: the orders `supplyPoint` and `resupplyAt` in the order stream (the commander's logistics and the player's). */
   supplyOrders: Record<string, { points: number; errands: number }>;
+  /** Review step 6 (verification): the first shot of the battle (s; mortars included), and per side its first unit break (s),
+   *  the rounds its men on foot had fired by then, and in the whole battle. */
+  breaks: { firstShotS: number | null; sides: Record<string, { firstBreakS: number | null; roundsBefore: number; rounds: number }> };
   role1: Record<string, SideRecord["role1"]>;
   settled: Record<string, SideRecord["settled"]>;
   /** Men down (owner request 2026-11-15) per side of the man down: checked, found dead, dead dragged before the
@@ -187,6 +190,22 @@ for (let i = 0; i < runs; i++) {
       }
     }
   };
+  // Review step 6 (verification): how fast a side's first unit breaks once the firing starts, and how much the side
+  // had fired itself by then (direct fire by men on foot): a platoon driven off by fire it never answered shows here.
+  const brk: { firstShotS: number | null; sides: Record<string, { firstBreakS: number | null; roundsBefore: number; rounds: number }> } = { firstShotS: null, sides: { blue: { firstBreakS: null, roundsBefore: 0, rounds: 0 }, red: { firstBreakS: null, roundsBefore: 0, rounds: 0 } } };
+  const foldBreaks = (sim: Sim, ev: readonly SimEvent[]) => {
+    for (const e of ev) {
+      if (e.kind === "shot.fired") {
+        brk.firstShotS ??= e.tick / 60;
+        if (e.vehicle !== undefined || e.indirect === true) continue;
+        const b = brk.sides[sim.state.identity.get(e.shooter)?.side ?? ""];
+        if (b) b.rounds++;
+      } else if (e.kind === "radio" && e.key === "radio.broken") {
+        const b = brk.sides[e.side];
+        if (b && b.firstBreakS === null) { b.firstBreakS = e.tick / 60; b.roundsBefore = b.rounds; }
+      }
+    }
+  };
   const ctls = sc.controllers?.(input) ?? [];
   const r = runBattle(input, {
     controllers: ctls,
@@ -197,6 +216,7 @@ for (let i = 0; i < runs; i++) {
     onTick: (sim) => {
       simRef = sim;
       foldTanks(sim, pending);
+      foldBreaks(sim, pending);
       houses.onTick(sim);
       recordEvents(rec, pending, sim.state, input.catalog);
       pending = [];
@@ -256,6 +276,7 @@ for (let i = 0; i < runs; i++) {
   const perSide = <T>(f: (x: SideRecord, side: string) => T): Record<string, T> => Object.fromEntries(["blue", "red"].map((x) => [x, f(sd(x), x)]));
   const ms = medicalSummary(rec);
   rows.push({
+    breaks: brk,
     medical: Object.fromEntries(Object.entries(ms).map(([side, m]) => {
       const { deaths, ...rest } = m;
       return [side, { ...rest, dowS: deaths.filter((x) => !x.after).map((x) => x.afterS), dowAfterH: deaths.filter((x) => x.after).map((x) => Math.round(x.afterS / 360) / 10) }];
@@ -327,6 +348,7 @@ const md = [
   `- Distinct final states: ${uniqueHashes} of ${runs}`,
   `- End reasons: ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(", ")}`,
   `- Mean orders per battle: ${mean(rows.map((r) => r.orders)).toFixed(1)}`,
+  `- First break after the first shot (review step 6; per side: battles in which a unit of it broke, seconds from the battle's first shot, mortars included, to its first break as median and shortest (0: broken by off-map fire before any shot on the map), direct rounds its men on foot had fired by then as median): ${["blue", "red"].map((s) => { const x = rows.filter((r) => r.breaks.firstShotS !== null && r.breaks.sides[s]?.firstBreakS != null).map((r) => ({ d: Math.max(0, r.breaks.sides[s]!.firstBreakS! - r.breaks.firstShotS!), n: r.breaks.sides[s]!.roundsBefore })); const med = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q.length ? q[Math.floor(q.length / 2)]! : 0; }; return x.length === 0 ? `${s} none` : `${s} ${x.length} of ${rows.length}, ${med(x.map((y) => y.d)).toFixed(0)} s (shortest ${Math.min(...x.map((y) => y.d)).toFixed(0)} s), ${med(x.map((y) => y.n)).toFixed(0)} rounds`; }).join("; ")}`,
   `- Mean casualties per side: ${["blue", "red"].map((s) => `${s} ${mean(rows.map((r) => r.casualties[s] ?? 0)).toFixed(2)}`).join(", ")}`,
   `- Mean surrendered or taken prisoner per side: ${["blue", "red"].map((s) => `${s} ${mean(rows.map((r) => r.prisoners[s] ?? 0)).toFixed(2)}`).join(", ")}`,
   `- Prisoners (M11.9c, battle record; per battle, by the holding side): ${["blue", "red"].map((s) => { const g = (f: (p: SideRecord["pow"]) => number) => mean(rows.map((r) => (r.pow[s] ? f(r.pow[s]!) : 0))); return `${s} taken ${g((p) => p.taken.officer + p.taken.nco + p.taken.man).toFixed(2)} (+${g((p) => p.settled).toFixed(2)} at the end), searched ${g((p) => p.searched).toFixed(2)}, escorts ${g((p) => p.escorts).toFixed(2)}, guard and escort minutes ${g((p) => p.dutyS / 60).toFixed(1)}, handed to MP ${g((p) => p.mp).toFixed(2)}, evacuated ${g((p) => p.evacuated).toFixed(2)} (wounded ${g((p) => p.medEvac).toFixed(2)}), escaped ${g((p) => p.escaped).toFixed(2)} (tried ${g((p) => p.escapes).toFixed(2)}), held at the end ${g((p) => p.heldEnd).toFixed(2)}, under fire ${g((p) => p.underFireS).toFixed(1)} s, exposures ${g((p) => p.exposures).toFixed(2)}, hits ${g((p) => p.hitsAimed + p.hitsIncidental).toFixed(2)}`; }).join("; ")}`,

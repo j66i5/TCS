@@ -102,7 +102,7 @@ describe("squad drills (M4.3)", () => {
     for (const m of blue.members) expect(sim.state.soldier.req(m).mental.behaviour).toBe("routed");
     submitOrder(sim, { tick: sim.state.tick, issuer: "blue", target: bid, kind: "move", waypoints: [{ x: 150, y: 100, mode: "walk" }] });
     const later = run(sim, 120);
-    expect(radioKeys(later, "blue")).toContain("radio.unable");
+    expect(radioKeys(later, "blue")).toContain("radio.unable.shaken");
     expect(radioKeys(later, "blue")).toContain("radio.rallied");
     for (const m of blue.members) {
       expect(sim.state.transform.req(m).x).toBeLessThan(60); // well away from the enemy at x = 190

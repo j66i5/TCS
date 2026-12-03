@@ -136,7 +136,17 @@ export function detonate(ctx: SimContext, state: SimState, events: EventSink, x:
   // ground: ok (a burst above the ground; one on an upper floor counts as in the air: fragments both ways)
   const airborne = z - heightAt(map, x, y) > bal.fragments.airburstAboveM;
   const lo = airborne ? -1 : sin((bal.fragments.bandDeg[0] * PI) / 180), hi = sin((bal.fragments.bandDeg[1] * PI) / 180);
-  const n = Math.min(bal.fragments.maxPerBurst, Math.round((ex.fragmentCount * (hi - lo)) / 2));
+  // Review step 6: a round with a side spray (`explosive.spray`, a bomb coming down steeply: its wall bursts outward,
+  // little goes up or down) throws `share` of its fragments within `halfAngleDeg` of the horizontal, evenly, and the
+  // rest evenly elsewhere. `inLo..inHi` is the part of the simulated band inside the spray, `below` and `above` what
+  // is left of it under and over; `pIn` the share of the simulated fragments that fall in the spray.
+  const SP = ex.spray;
+  const sb = SP ? sin((SP.halfAngleDeg * PI) / 180) : 1;
+  const inLo = Math.max(lo, -sb), inHi = Math.min(hi, sb), inLen = Math.max(0, inHi - inLo);
+  const below = Math.max(0, Math.min(hi, -sb) - lo), above = Math.max(0, hi - Math.max(lo, sb));
+  const fIn = SP ? (SP.share * inLen) / (2 * sb) : 0, fOut = SP && sb < 1 ? ((1 - SP.share) * (below + above)) / (2 * (1 - sb)) : 0;
+  const pIn = SP && fIn + fOut > 0 ? fIn / (fIn + fOut) : 0;
+  const n = Math.min(bal.fragments.maxPerBurst, Math.round(SP ? ex.fragmentCount * (fIn + fOut) : (ex.fragmentCount * (hi - lo)) / 2));
   const P = state.projectiles;
   const v0 = ex.fragmentVelocityMps[0], dv = ex.fragmentVelocityMps[1] - v0;
   // Thousands of fragments per burst: write straight into the pool with local aliases (see CLAUDE.md, hot loops).
@@ -146,7 +156,13 @@ export function detonate(ctx: SimContext, state: SimState, events: EventSink, x:
   let i = P.count;
   for (let k = 0; k < n; k++, i++) {
     const az = TWO_PI * rnd(st);
-    const se = lo + span * rnd(st); // even over the sphere: uniform in sin(elevation)
+    let se = lo + span * rnd(st); // even over the sphere: uniform in sin(elevation)
+    if (SP) {
+      // (The same draw, mapped: the first pIn of it into the spray, the rest over what is left of the band.)
+      const q = (se - lo) / span;
+      if (q < pIn) se = inLo + (q / pIn) * inLen;
+      else { const t = ((q - pIn) / (1 - pIn)) * (below + above); se = t < below ? lo + t : Math.max(lo, sb) + (t - below); }
+    }
     const vh = (v0 + dv * rnd(st));
     const ce = Q(1 - se * se) * vh;
     X[i] = x; Y[i] = y; Z[i] = z; VX[i] = ce * C(az); VY[i] = ce * S(az); VZ[i] = vh * se;

@@ -26,9 +26,19 @@
       ],
       "roofMaterial": "wood",
       "roofThicknessM": 0.06,
+      "roofLayers": [
+        {
+          "material": "brick",
+          "thicknessM": 0.02
+        },
+        {
+          "material": "wood",
+          "thicknessM": 0.04
+        }
+      ],
       "sources": [],
       "confidence": "low",
-      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value)."
+      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value). Review step 6 (2026-12-02): the top of the building has clay tiles (2 cm, taken as brick) and a board ceiling under the attic (4 cm) besides the roof timbers: together about 4.0 mm of steel to a fragment from above, where the timbers alone were about 1 mm and an air burst wounded men under the roof as in the open (game value from the material table; US FM 5-103 Survivability gives far thicker cover, about 45 cm of earth, as proof against 155 mm air bursts: a light roof only thins the fragments; search extracts and memory, low)."
     },
     {
       "id": "farmhouse",
@@ -55,9 +65,19 @@
       ],
       "roofMaterial": "wood",
       "roofThicknessM": 0.06,
+      "roofLayers": [
+        {
+          "material": "brick",
+          "thicknessM": 0.02
+        },
+        {
+          "material": "wood",
+          "thicknessM": 0.04
+        }
+      ],
       "sources": [],
       "confidence": "low",
-      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value)."
+      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value). Review step 6 (2026-12-02): the top of the building has clay tiles (2 cm, taken as brick) and a board ceiling under the attic (4 cm) besides the roof timbers: together about 4.0 mm of steel to a fragment from above, where the timbers alone were about 1 mm and an air burst wounded men under the roof as in the open (game value from the material table; US FM 5-103 Survivability gives far thicker cover, about 45 cm of earth, as proof against 155 mm air bursts: a light roof only thins the fragments; search extracts and memory, low)."
     },
     {
       "id": "barn",
@@ -84,9 +104,15 @@
       ],
       "roofMaterial": "wood",
       "roofThicknessM": 0.05,
+      "roofLayers": [
+        {
+          "material": "brick",
+          "thicknessM": 0.02
+        }
+      ],
       "sources": [],
       "confidence": "low",
-      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value)."
+      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value). Review step 6 (2026-12-02): the top of the building has clay tiles (2 cm, taken as brick) besides the roof timbers: together about 3.2 mm of steel to a fragment from above, where the timbers alone were about 1 mm and an air burst wounded men under the roof as in the open (game value from the material table; US FM 5-103 Survivability gives far thicker cover, about 45 cm of earth, as proof against 155 mm air bursts: a light roof only thins the fragments; search extracts and memory, low)."
     },
     {
       "id": "shed",
@@ -140,9 +166,19 @@
       ],
       "roofMaterial": "wood",
       "roofThicknessM": 0.08,
+      "roofLayers": [
+        {
+          "material": "brick",
+          "thicknessM": 0.02
+        },
+        {
+          "material": "wood",
+          "thicknessM": 0.04
+        }
+      ],
       "sources": [],
       "confidence": "low",
-      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value)."
+      "note": "Game-design value; tuned in the M2 cover/penetration labs. Roof: tiles on timber are entered as a wood-equivalent thickness (game value). Review step 6 (2026-12-02): the top of the building has clay tiles (2 cm, taken as brick) and a board ceiling under the attic (4 cm) besides the roof timbers: together about 4.3 mm of steel to a fragment from above, where the timbers alone were about 1 mm and an air burst wounded men under the roof as in the open (game value from the material table; US FM 5-103 Survivability gives far thicker cover, about 45 cm of earth, as proof against 155 mm air bursts: a light roof only thins the fragments; search extracts and memory, low)."
     },
     {
       "id": "apartment-block",

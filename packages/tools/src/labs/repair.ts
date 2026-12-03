@@ -164,7 +164,7 @@ export interface TowRow {
   towMps: number | null; capMps: number; towS: number | null; ok: boolean;
 }
 
-const REFUSALS = new Set(["radio.noRecovery", "radio.recoveryTooHeavy", "radio.recoveryAlready", "radio.recoveryNotNeeded", "radio.recoveryNoWay", "radio.unable"]);
+const REFUSALS = new Set(["radio.noRecovery", "radio.recoveryTooHeavy", "radio.recoveryAlready", "radio.recoveryNotNeeded", "radio.recoveryNoWay", "radio.unable.repair", "radio.unable.order", "radio.unable.noMen", "radio.unable.shaken", "radio.unable.vehicle"]);
 
 /** A foot unit of the faction to make the call (its demo team, else its first team without a vehicle). */
 function footTemplate(data: DataSet, faction: string): string {

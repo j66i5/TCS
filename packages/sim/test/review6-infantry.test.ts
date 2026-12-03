@@ -128,6 +128,50 @@ describe("a unit breaks on what has happened to it (review step 6)", () => {
     expect(t3).toBeLessThan(t2);
   });
 
+  // Verification fixes: sudden heavy loss, the cascade from one broken squad, vehicle crews.
+  /** A platoon of two squads of six ("a", "b"); squad a has lost `lost` and four of its men are kept panicked.
+   *  When squad a and when the platoon break (s; -1: not within `seconds`). */
+  function platoonBreaks(catalog: typeof testCatalog, lost: number, platoonLost: number, seconds = 60): { squad: number; platoon: number } {
+    const input = squadInput(catalog);
+    const a = team("a", 6), b = team("b", 6);
+    for (const m of [...a.members, ...b.members]) m.weapon = "rifle";
+    input.forces[0]!.units = [{ ...team("p", 1), echelon: "platoon", subunits: [a, b] }];
+    input.forces[0]!.placements = [{ personId: "p.0", x: 50, y: 40, heading: 0 }, ...a.members.map((m, i) => ({ personId: m.personId, x: 60, y: 10 + i * 5, heading: 0 })), ...b.members.map((m, i) => ({ personId: m.personId, x: 60, y: 60 + i * 5, heading: 0 }))];
+    const sim = createSim(input);
+    quiet(sim);
+    run(sim, 1);
+    const units = [...sim.state.unit.entries()].filter(([, u]) => u.side === "blue");
+    const top = units.find(([, u]) => u.parent === null)![1], ua = units.find(([, u]) => u.callsign === "a")![1];
+    ua.morale.lost = lost; top.morale.lost = platoonLost;
+    const panicky = ua.members.slice(1, 5), t0 = sim.state.tick;
+    const out = { squad: -1, platoon: -1 };
+    run(sim, seconds, () => {
+      const s = (sim.state.tick - t0) / 60;
+      if (out.squad < 0 && ua.broken) out.squad = s;
+      if (out.platoon < 0 && top.broken) out.platoon = s;
+      if (!ua.broken) for (const m of panicky) { const me = sim.state.soldier.req(m).mental; me.stress = 1; me.suppression = Math.max(me.suppression, 0.7); }
+    });
+    return out;
+  }
+
+  it("a squad that has lost half its men does not wait: half of the rest panicked, it goes at once (verification fix)", () => {
+    const some = platoonBreaks(timed, 2, 2).squad, half = platoonBreaks(timed, 3, 3).squad;
+    expect(some).toBeGreaterThanOrEqual(20);
+    expect(half).toBeGreaterThanOrEqual(0);
+    expect(half).toBeLessThanOrEqual(5);
+  });
+
+  it("one squad of two broken does not break the platoon with brokenSquadShare above a half (verification fix)", () => {
+    // (The platoon has lost 6 of its 13: over topBreakLossShare, so only the squad rule holds it.)
+    const half = platoonBreaks(catalogWith({ unit: { brokenPanicForS: 30, brokenPanicLossFactor: 0.25, brokenSquadShare: 0.5 } }), 3, 6);
+    expect(half.squad).toBeGreaterThanOrEqual(0);
+    expect(half.platoon).toBeGreaterThanOrEqual(half.squad);
+    expect(half.platoon).toBeLessThanOrEqual(half.squad + 3);
+    const more = platoonBreaks(catalogWith({ unit: { brokenPanicForS: 30, brokenPanicLossFactor: 0.25, brokenSquadShare: 0.51 } }), 3, 6);
+    expect(more.squad).toBeGreaterThanOrEqual(0);
+    expect(more.platoon).toBe(-1);
+  });
+
   it("a spell without panic (a rally) starts the count again", () => {
     const t = breaksAfter(timed, { lost: 2, pause: true });
     expect(t).toBeGreaterThanOrEqual(12 + 22);

@@ -2,7 +2,7 @@
  * Ambushes (D4b, SPEC 6.6 "ambush"): a unit given an `ambush` order holds its fire (decisions.ts, gunnery.ts and
  * missile-team.ts cap their reach at the ambush range and keep launchers and grenades back) until it is sprung.
  * It is sprung for the whole unit tree it was laid on when
- *   - an enemy is seen within `rangeM` of one of its men,
+ *   - an enemy one of its men sees is within `rangeM` of any of its men (review step 6: not only of the man who sees him),
  *   - one of its men or vehicles fires (an order to fire, a man defending himself), or
  *   - one of its men (a crew: its hull too) comes under fire after it was laid (after `LAID_GRACE_S`).
  * Then the ambush is gone and the men fire at will (their fire rule was set to "free" when it was laid).
@@ -86,12 +86,26 @@ function sprung(ctx: SimContext, state: SimState, events: EventSink, root: Entit
   }
   // An enemy seen within the range of one of the men.
   const within = secondsToTicks(ctx.catalog.behaviour.decisions.seenWithinSeconds);
+  // (Review step 6: within the range of ANY of its men, whoever of them sees him: a carrier's crew watching the
+  // kill zone from its hide, or the one man with a view, springs it for the men lying blind beside the road. Before,
+  // only the seeing man's own distance counted and a column drove past at 170 m unseen by the men in the grass.)
+  let places: number[] | null = null;
   for (const m of men) {
-    const s = state.soldier.get(m), t = state.transform.get(m);
-    if (!isAble(s) || !t) continue;
+    const s = state.soldier.get(m);
+    if (!isAble(s)) continue;
     for (const c of s!.contacts) {
       if (c.kind !== "seen" || c.down === true || c.surrendered === true || state.tick - c.tick > within) continue;
-      if (hypot2(c.x - t.x, c.y - t.y) <= rangeM) return true;
+      if (places === null) {
+        places = [];
+        for (const o of men) {
+          const os = state.soldier.get(o);
+          if (!isAble(os)) continue;
+          // mounted: ok a man aboard is where his hull is
+          const ot = os!.mount !== undefined ? state.transform.get(os!.mount.vehicle) : state.transform.get(o);
+          if (ot) places.push(ot.x, ot.y);
+        }
+      }
+      for (let k = 0; k < places.length; k += 2) if (hypot2(c.x - places[k]!, c.y - places[k + 1]!) <= rangeM) return true;
     }
   }
   return false;

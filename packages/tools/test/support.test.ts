@@ -56,7 +56,7 @@ describe("fire support (M6.5c)", () => {
     run(sim, 3);
     expect(supportLeft(sim.state, "blue", "he")).toBe(0);
     submitOrder(sim, { tick: sim.state.tick, issuer: "blue", target: top(sim, "blue"), kind: "callFire", x: tx, y: ty, ammo: "he", rounds: 1 });
-    expect(run(sim, 3).some((e) => e.kind === "radio" && e.key === "radio.unable")).toBe(true);
+    expect(run(sim, 3).some((e) => e.kind === "radio" && e.key === "radio.unable.support")).toBe(true);
   });
 
   it("short of rounds, the mission gives up ranging rounds first and keeps one for effect", () => {

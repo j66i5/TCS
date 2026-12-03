@@ -300,15 +300,21 @@
         "fragmentVelocityMps": [
           900,
           1300
-        ]
+        ],
+        "spray": {
+          "halfAngleDeg": 20,
+          "share": 0.8
+        }
       },
       "sources": [
+        "https://armyinform.com.ua/2021/09/17/shho-treba-znaty-pid-chas-minometnogo-obstrilu/",
+        "https://vmz.bg/en/production/artillery-ammunition/81mm-izstrel-s-of-mina",
         "https://bulcomersks.com/military-products/ammunition/mortar-rounds/82mm-mortar-round-vo-832du/",
         "https://arcus.bg/82mm-he-mortar-bomb-vo-832du/",
         "https://en.wikipedia.org/wiki/2B9_Vasilek"
       ],
       "confidence": "medium",
-      "note": "82 mm HE mortar bomb (VO-832DU type, fired by the 2B14 Podnos): 3.1 kg, about 400 g TNT (manufacturer listings, search extracts); 400-600 fragments for an 82 mm HE shell (2B9 article). Fragment velocity is a game value."
+      "note": "82 mm HE mortar bomb (VO-832DU type, fired by the 2B14 Podnos): 3.1 kg, about 400 g TNT (manufacturer listings, search extracts); 400-600 fragments for an 82 mm HE shell (2B9 article). Fragment velocity is a game value. Review step 6 (2026-12-02): side spray, 80 % of the fragments within 20 degrees of the horizontal (a bomb coming down steeply bursts its wall outward; game value fitted between the fragment count and the published radii: a Bulgarian maker lists its 81 mm bomb as defeating targets within about 13 m, a Ukrainian army news article gives at least 18 m for the 82 mm bomb and for the 120 mm bomb 25 m against men lying and 60 m against men standing; search extracts only, pages not opened: low)."
     },
     {
       "id": "ru-82-fragment",
@@ -711,13 +717,19 @@
         "fragmentVelocityMps": [
           900,
           1300
-        ]
+        ],
+        "spray": {
+          "halfAngleDeg": 20,
+          "share": 0.8
+        }
       },
       "sources": [
+        "https://armyinform.com.ua/2021/09/17/shho-treba-znaty-pid-chas-minometnogo-obstrilu/",
+        "https://vmz.bg/en/production/artillery-ammunition/81mm-izstrel-s-of-mina",
         "https://en.wikipedia.org/wiki/2B11"
       ],
       "confidence": "low",
-      "note": "120 mm OF-843B high-explosive mortar bomb (M8.3a, for the 2B11): about 16 kg (search extracts); filling 1.4 kg and 1,500 fragments are game values in line with the German 120 mm round. A counted round (rule 9)."
+      "note": "120 mm OF-843B high-explosive mortar bomb (M8.3a, for the 2B11): about 16 kg (search extracts); filling 1.4 kg and 1,500 fragments are game values in line with the German 120 mm round. A counted round (rule 9). Review step 6 (2026-12-02): side spray, 80 % of the fragments within 20 degrees of the horizontal (a bomb coming down steeply bursts its wall outward; game value fitted between the fragment count and the published radii: a Bulgarian maker lists its 81 mm bomb as defeating targets within about 13 m, a Ukrainian army news article gives at least 18 m for the 82 mm bomb and for the 120 mm bomb 25 m against men lying and 60 m against men standing; search extracts only, pages not opened: low)."
     },
     {
       "id": "ru-120-fragment",

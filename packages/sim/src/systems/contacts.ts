@@ -146,8 +146,10 @@ export function contactSystem(ctx: SimContext, state: SimState, events: EventSin
       if (state.drone.size > 0 && state.drone.has(e.target)) {
         // A drone overhead is no contact (M9.4b); a new one is called out on the radio (his unit, now and then).
         const top = e.firstTick === tick ? topUnit(state, id) : null, u = top === null ? undefined : state.unit.get(top);
-        if (u && tick - u.lastCallTick >= secondsToTicks(K.callEverySeconds) && canReport(s) && onAir(state, state.identity.get(id)?.unit)) {
-          u.lastCallTick = tick;
+        // (Review step 6: its own timer. It shared `lastCallTick` with the contact call-outs, so a drone call put off
+        // the unit's next contact report and a contact report swallowed the drone call.)
+        if (u && tick - (u.lastDroneCallTick ?? -1e9) >= secondsToTicks(K.callEverySeconds) && canReport(s) && onAir(state, state.identity.get(id)?.unit)) {
+          u.lastDroneCallTick = tick;
           const ident = state.identity.req(id);
           events.emit({ kind: "radio", tick, side: ident.side, from: id, key: "radio.droneOverhead", params: { callsign: state.unit.get(ident.unit)?.callsign ?? u.callsign } });
         }

@@ -275,7 +275,7 @@ describe("handling and safety", () => {
     const [uid, unit] = blue(sim);
     fireAt(sim, uid, 150, 15);
     const ev = run(sim, 5);
-    expect(ev.find((e) => e.kind === "radio" && !e.key.startsWith("radio.contact"))).toMatchObject({ key: "radio.unable" });
+    expect(ev.find((e) => e.kind === "radio" && !e.key.startsWith("radio.contact"))).toMatchObject({ key: "radio.unable.fire" });
     expect(unit.firing).toBe(false);
     expect(kinds(ev, "shot.fired")).toHaveLength(0);
   });

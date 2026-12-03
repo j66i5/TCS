@@ -218,6 +218,8 @@ export interface BuildingKindDef {
   roofColours: string[];
   roofMaterial: DefId;
   roofThicknessM: number;
+  /** Review step 6: more layers of the top lid only (tiles, a ceiling); the floors between storeys do not have them. */
+  roofLayers?: { material: DefId; thicknessM: number }[];
 }
 
 /** Body model parameters (core/body.json): postures, movement and physiology. All data-driven. */
@@ -295,7 +297,10 @@ export interface AmmoDef {
   tracer: boolean;
   fuse: string;
   guidance: string;
-  explosive?: { fillingKg: number; fragmentCount: number; fragmentAmmo: DefId; fragmentVelocityMps: [number, number]; fuseSeconds?: number; armingSeconds?: number; /** Bursts on a man it strikes (M7.3, Q18). */ burstOnBody?: boolean; /** Rockets (M7.4a). */ selfDestructSeconds?: number; /** M7.6d: a room it bursts in takes the blast x this. */ thermobaric?: { enclosedFactor: number } };
+  explosive?: { fillingKg: number; fragmentCount: number; fragmentAmmo: DefId; fragmentVelocityMps: [number, number]; fuseSeconds?: number; armingSeconds?: number; /** Bursts on a man it strikes (M7.3, Q18). */ burstOnBody?: boolean; /** Rockets (M7.4a). */ selfDestructSeconds?: number; /** M7.6d: a room it bursts in takes the blast x this. */ thermobaric?: { enclosedFactor: number };
+    /** Review step 6: the side spray of a round that comes down steeply (mortar bombs): `share` of its fragments fly
+     *  within `halfAngleDeg` of the horizontal, the rest evenly elsewhere (absent: evenly in all directions). */
+    spray?: { halfAngleDeg: number; share: number } };
   /** Rocket motor (M7.4a). */
   propulsion?: { ignitionSeconds: number; burnSeconds: number; accelMps2: number };
   /** Wire-guided (SACLOS) missiles (owner 2026-11-13; full guided weapons M9). */
@@ -477,7 +482,10 @@ export interface BehaviourDef {
      * covering men's safety cones (moved at most `laneShiftMaxM`); and the next bound starts only once a covering man
      * has fired within `coverFiredS`, or after `coverWaitS` (0 = no wait).
      */
-    suppressShortM: number; coverTargetM: number; orderSpreadM?: number; laneClearM: number; laneShiftMaxM: number; coverFiredS: number; coverWaitS: number;
+    suppressShortM: number; coverTargetM: number; orderSpreadM?: number;
+    /** Review step 6: the posture halted men on foot outdoors take when their unit lays an ambush (absent: as they are). */
+    ambushPosture?: "standing" | "crouching" | "prone";
+    laneClearM: number; laneShiftMaxM: number; coverFiredS: number; coverWaitS: number;
     /** How often a covering man with no shot looks for another target (s; 0 = only when the bound starts). */
     coverRetaskS: number;
     /** A covering man with no shot from where he lies dashes a few metres aside for one (once a bound). */
@@ -897,6 +905,13 @@ export interface SpottingConcealDef {
   /** A man inside a house (not on its roof): shade by day (toward 1 in the dark), x backFactor more than backM from
    *  the nearest opening of its outer walls on his floor; firing from inside shows firingFactor (in place of the outdoor one). */
   indoor: { shade: number; backM: number; backFactor: number; firingFactor: number };
+  /** Review step 6: a man lying still in wait (his unit holds an ambush): groundM replaces proneGroundM, and a thermal
+   *  sight gets heatShare of his heat through the ground term (absent: as any man lying still). */
+  wait?: { groundM: number; heatShare: number;
+    /** Verification fix: within about this range a thermal sight gets his heat as of any man (absent: heatShare at any range). */
+    heatM?: number;
+    /** Verification fix: the ambush must have lain this long (s) before its men count as in wait (one laid before the battle has). */
+    afterS?: number };
 }
 
 /** Body outline, wounding and simple physiology parameters (core/wounds.json). */

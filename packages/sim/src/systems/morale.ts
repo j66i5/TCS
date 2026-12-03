@@ -813,7 +813,9 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
     // ends the battle), nor in the same span after it rallied (not even for heavy losses).
     const rallied = mo.rallied >= 0 && state.tick - mo.rallied < secondsToTicks(U.minBreakSeconds);
     const timed = U.brokenPanicForS !== undefined;
-    const guard = timed ? rallied : mo.firstContact === -1 || state.tick - mo.firstContact < secondsToTicks(U.minBreakSeconds) || rallied;
+    // (Verification fix: a vehicle's crew keeps the clock since first contact. Under armour, half a crew of three
+    // "panicked" for the time below is two men for half a minute, and a hull of the winning side left the fight.)
+    const guard = timed && u.vehicle === undefined ? rallied : mo.firstContact === -1 || state.tick - mo.firstContact < secondsToTicks(U.minBreakSeconds) || rallied;
     const heavyLoss = u.parent !== null && !rallied && lossShare(u) >= U.earlyBreakLossShare;
     let squadsBroken = 0, squads = 0;
     for (const c of u.children) { const cu = state.unit.get(c); if (!cu || cu.vehicle !== undefined || cu.asset !== undefined) continue; squads++; if (cu.broken) squadsBroken++; }
@@ -823,10 +825,17 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
     // the sooner the more men it has lost (`brokenPanicLossFactor`: the time at a loss share of 1, as a factor).)
     if (timed) { if (panicNow) { if ((mo.panicSince ?? -1) < 0) mo.panicSince = state.tick; } else if (mo.panicSince !== undefined) mo.panicSince = -1; }
     // (A held building stiffens it: with `building.heldShare` of its able men on foot indoors, `breakFactor` x as long.)
-    const held = timed && M.building !== undefined && panicNow && heldIndoors(ctx, state, men, M.building.heldShare);
-    const panicFor = timed ? U.brokenPanicForS! * (1 - (1 - (U.brokenPanicLossFactor ?? 1)) * lossShare(u)) * (held ? M.building!.breakFactor : 1) : 0;
+    const held = timed && M.building !== undefined && (panicNow || mo.lowSince >= 0) && heldIndoors(ctx, state, men, M.building.heldShare);
+    // (Verification fix: a sub-unit that has lost `earlyBreakLossShare` of its men and is not holding a building does
+    // not wait: half of what is left panicked, it goes at once, as under the old rule; before this fix it stayed and
+    // was shot down to the last man.)
+    const sudden = !held && heavyLoss;
+    const panicFor = timed && !sudden ? U.brokenPanicForS! * (1 - (1 - (U.brokenPanicLossFactor ?? 1)) * lossShare(u)) * (held ? M.building!.breakFactor : 1) : 0;
     const breaks = (timed ? (mo.panicSince ?? -1) >= 0 && state.tick - mo.panicSince! >= secondsToTicks(panicFor) : panicNow)
-      || (mo.lowSince >= 0 && state.tick - mo.lowSince >= secondsToTicks(U.brokenForS))
+      // (Verification fix: with the panic time, low morale needs as long as panic does (never less than
+      // `brokenForS`): it was the short cut by which a squad still broke 20 s after its men lost their nerve, and a
+      // platoon was driven off two minutes after the first round.)
+      || (mo.lowSince >= 0 && state.tick - mo.lowSince >= secondsToTicks(timed ? Math.max(U.brokenForS, panicFor) : U.brokenForS))
       || (squads > 1 && squadsBroken >= U.brokenSquadShare * squads);
     // A top unit (its break loses the battle) breaks only once it has lost `topBreakLossShare` of its men (killed,
     // incapacitated, given up; Dupuy Institute breakpoint extracts: about a fifth for an attacker, more for a defender:

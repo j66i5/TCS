@@ -59,7 +59,7 @@ describe("throwing a hand grenade", () => {
     expect(run(far, 8).some((e) => e.kind === "grenade.launched")).toBe(true); // 25 m: he comes up for the throw
     submitOrder(far, { tick: far.state.tick, issuer: "blue", target: uid, kind: "grenade", x: 55, y: 13 });
     const ev = run(far, 8);
-    expect(ev.filter((e) => e.kind === "radio").map((e) => (e.kind === "radio" ? e.key : ""))).toContain("radio.unable");
+    expect(ev.filter((e) => e.kind === "radio").map((e) => (e.kind === "radio" ? e.key : ""))).toContain("radio.unable.grenade");
     expect(ev.some((e) => e.kind === "grenade.launched")).toBe(false);
     // Prone, 13 m: inside the 15 m prone range and beyond the 8 m safety distance.
     const prone = createSim(setup(100));

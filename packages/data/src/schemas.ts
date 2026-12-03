@@ -207,6 +207,9 @@ export const AmmoSchema = withProv({
     burstOnBody: z.boolean().optional(),
     /** Rockets (M7.4a): it bursts by itself this long after launch if it has struck nothing. */
     selfDestructSeconds: Num(0.1, 60).optional(),
+    /** Review step 6: the side spray of a round that comes down steeply (a mortar bomb): `share` of its fragments fly
+     *  within `halfAngleDeg` of the horizontal, the rest evenly elsewhere. Absent: evenly in all directions. */
+    spray: z.object({ halfAngleDeg: Num(1, 89), share: Num(0, 1) }).strict().optional(),
     /** M7.6d: a thermobaric filling (SPEC 3, an abstract effect): a burst inside a room fills it, every man in that
      *  room (same building, floor and room) takes the blast at the radii x `enclosedFactor`, no wall shielding him;
      *  in the open it is the plain blast of the filling. */
@@ -447,6 +450,10 @@ export const SpottingFile = withProv({
     crawlFactor: Num(1, 50), crawlBelowMps: Num(0, 5), proneGroundM: Num(1, 10000), proneGroundEyeM: Num(0.1, 100).optional(), firingHalfM: Num(1, 5000), firingVisibilityFloorDay: Num(0, 1),
     cueBearingDeg: Num(0, 90), cueRangeM: Num(0, 1000), cueFactor: Num(1, 50), cueMax: z.number().int().min(1).max(50),
     indoor: z.object({ shade: Num(0, 1), backM: Num(0, 20), backFactor: Num(0, 1), firingFactor: Num(1, 500) }).strict(),
+    /** Review step 6: a man lying still in wait (his unit holds an ambush laid): the ground term with groundM in place
+     *  of proneGroundM (he chose his spot), and a thermal sight gets only heatShare of his heat through that term
+     *  (earth and banks are opaque to heat). Absent: a man in wait is hidden as any man lying still. */
+    wait: z.object({ groundM: Num(1, 10000), heatShare: Num(0, 1), heatM: Num(1, 10000).optional(), afterS: Num(0, 3600).optional() }).strict().optional(),
   }).strict().optional(),
   contacts: z.object({
     seenErrorM: Num(0, 100), seenErrorPerM: Num(0, 1), hearingRangeM: Num(0, 20000), bearingErrorDeg: Num(0, 90), rangeErrorFraction: Num(0, 2),
@@ -506,7 +513,7 @@ export const BehaviourFile = withProv({
     stepSeconds: Num(0.05, 10), reactToContact: z.boolean(), boundM: Num(1, 500), finalM: Num(0, 500), phaseTimeoutSeconds: Num(1, 600), spreadM: Num(0, 50),
     rallyDistanceM: Num(0, 2000), rallyQuietSeconds: Num(0, 600), rallyStressFactor: Num(0, 1), fallBackM: Num(0, 2000),
     reactNeighbourM: Num(0, 1000), reactSeenM: Num(0, 2000).optional(), reactSeenNightM: Num(0, 2000).optional(), boundDoneShare: Num(0, 1), stragglerS: Num(0, 600), withdrawTogetherMen: Num(0, 50),
-    suppressShortM: Num(0, 100), coverTargetM: Num(0, 500), orderSpreadM: Num(0, 500).optional(), laneClearM: Num(0, 50), laneShiftMaxM: Num(0, 100), coverFiredS: Num(0, 60), coverWaitS: Num(0, 600), coverRetaskS: Num(0, 60), sidestep: z.boolean(), sidestepM: z.array(Num(-20, 20)).max(12), coverCandidates: z.number().int().min(1).max(50), suppressIntervalS: Num(0, 60),
+    suppressShortM: Num(0, 100), coverTargetM: Num(0, 500), orderSpreadM: Num(0, 500).optional(), ambushPosture: z.enum(["standing", "crouching", "prone"]).optional(), laneClearM: Num(0, 50), laneShiftMaxM: Num(0, 100), coverFiredS: Num(0, 60), coverWaitS: Num(0, 600), coverRetaskS: Num(0, 60), sidestep: z.boolean(), sidestepM: z.array(Num(-20, 20)).max(12), coverCandidates: z.number().int().min(1).max(50), suppressIntervalS: Num(0, 60),
     clearEntryMen: z.number().int().min(1).max(20), clearStackOffM: Num(0, 10), clearStackAsideM: Num(0, 10), clearAfterBurstS: Num(0, 30), clearStackWaitS: Num(0, 600), clearThrowWaitS: Num(0, 600), clearRoomS: Num(1, 600), clearTimeoutS: Num(1, 3600), clearMinMen: z.number().int().min(1).max(20),
     clearOfM: Num(0, 50), clearShieldM: Num(0, 50), clearThrowMinM: Num(0, 50), clearAimInM: Num(0, 10), clearStackRankM: Num(0.3, 10), clearThrowAsideM: Num(0, 10), clearEntrySeenW: Num(0, 1000), clearEntrySeenM: Num(0, 500), clearKnownS: Num(0, 600), clearMoveAwayM: Num(0, 100), clearStackNearM: Num(0, 100),
     /** The immediate-action contact drill (review 2026-11-24 problem 2); the contact* values are the fallback for a
@@ -946,6 +953,10 @@ export const BuildingKindSchema = withProv({
   wallMaterial: Id, wallThicknessM: z.number().positive().max(3), roofColours: z.array(Colour).min(1),
   /** What the roof is made of and how thick (stops bullets, fragments and grenades from above). */
   roofMaterial: Id, roofThicknessM: z.number().positive().max(2),
+  /** Review step 6: what lies on and under that structure at the top of the building only (roof tiles, the ceiling
+   *  under the attic): layers a round from above passes as well. The floors between storeys stay roofMaterial x
+   *  roofThicknessM alone. Absent: none. */
+  roofLayers: z.array(z.object({ material: Id, thicknessM: z.number().positive().max(2) }).strict()).max(4).optional(),
 });
 export const MaterialsFile = z.object({ materials: z.array(MaterialSchema).min(1) }).strict();
 export const SurfacesFile = z.object({ surfaces: z.array(SurfaceSchema).min(1) }).strict();

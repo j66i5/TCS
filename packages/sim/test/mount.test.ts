@@ -156,7 +156,7 @@ describe("mount and dismount (M7.2)", () => {
     order(sim, sim.state.vehicle.req(vid(sim)).unit!, { kind: "mount" });
     const ev = run(sim, 2);
     expect(radios(ev)).toContain("radio.noVehicle");
-    expect(radios(ev)).toContain("radio.unable");
+    expect(radios(ev)).toContain("radio.unable.mount");
   });
 
   it("a casualty within 5 m of the exit is loaded by two men; one beyond stays and does not block completion (Q25)", () => {

@@ -3,7 +3,7 @@
  * that does not wound stuns out to about 10 m. Bands are wide: the table goes to the owner for review.
  */
 import { describe, expect, it } from "vitest";
-import { FRAG_DISTANCES, fragmentationLab, fragmentationLabMarkdown, type FragRow } from "../src/labs/fragmentation";
+import { FRAG_DISTANCES, fragmentationBombs, fragmentationBombsMarkdown, fragmentationLab, fragmentationLabMarkdown, type FragRow } from "../src/labs/fragmentation";
 import { loadData } from "../src/scenarios";
 
 const r = fragmentationLab(loadData());
@@ -95,5 +95,33 @@ describe("fragmentation lab", () => {
       expect(c("de-dm51", cover, "standing").woundsPerMan).toBeGreaterThan(openStanding.woundsPerMan * 0.6);
       expect(share(c("ru-rgd5", cover, "standing").wounded, 160)).toBeGreaterThan(0.25);
     }
+  });
+  // Review step 6 (verification): the lab had no mortar row, so the side spray's effect (ground bursts about twice as
+  // deadly close in) showed nowhere. Bands are wide; the published radii are NOT reached (see DECISIONS).
+  describe("mortar bombs and roofs (review step 6)", () => {
+    const b = fragmentationBombs(loadData(), 5);
+    const bomb = (ammo: string, posture: string, d: number): FragRow => b.bombs.find((x) => x.ammo === ammo && x.posture === posture && x.distanceM === d)!;
+    const roof = (ammo: string, house: boolean, posture: string, d: number): FragRow => b.roof.find((x) => x.ammo === ammo && (x.house === true) === house && x.posture === posture && x.distanceM === d)!;
+    it("prints its tables", () => { console.log(fragmentationBombsMarkdown(b)); });
+    it("the 82 mm bomb wounds most standing men at 5 m and few at 30 m; lying men at 10 m are nearly safe", () => {
+      expect(share(bomb("ru-82-he", "standing", 5).wounded, bomb("ru-82-he", "standing", 5).men)).toBeGreaterThan(0.7);
+      expect(share(bomb("ru-82-he", "standing", 30).wounded, bomb("ru-82-he", "standing", 30).men)).toBeLessThan(0.12);
+      expect(share(bomb("ru-82-he", "prone", 10).wounded, bomb("ru-82-he", "prone", 10).men)).toBeLessThan(0.15);
+    });
+    it("the 120 mm bombs wound most standing men at 10 m, far fewer lying; falling with distance", () => {
+      for (const m of ["de-120-he", "ru-120-he"]) {
+        const w = (posture: string, d: number) => share(bomb(m, posture, d).wounded, bomb(m, posture, d).men);
+        expect(w("standing", 10)).toBeGreaterThan(0.6);
+        expect(w("prone", 10)).toBeLessThan(0.5 * w("standing", 10));
+        expect(w("prone", 20)).toBeLessThan(0.15);
+        expect(w("standing", 50)).toBeLessThan(0.1); // (known gap: the published radius against standing men is 60 m)
+        expect(w("standing", 30)).toBeLessThanOrEqual(w("standing", 15));
+      }
+    });
+    it("a tiled roof thins an air burst's fragments for men off to the side, not for men right under it", () => {
+      const open6 = roof("de-120-dm11", false, "prone", 6), in6 = roof("de-120-dm11", true, "prone", 6);
+      expect(in6.woundsPerMan).toBeLessThan(0.5 * open6.woundsPerMan);
+      expect(roof("de-120-dm11", true, "prone", 3).woundsPerMan).toBeGreaterThan(0.5); // (known gap: straight down it passes)
+    });
   });
 });

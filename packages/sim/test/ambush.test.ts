@@ -82,6 +82,29 @@ describe("ambush (D4b)", () => {
     expect(shotsOf(sim, ev2, "blue")).toBeGreaterThan(3);
   });
 
+  it("review step 6: an enemy one man sees springs it when he is within the range of ANY of its men, not only of the man who sees him", () => {
+    // Red stays 180 m off. One blue man lies 100 m forward, blind; the man at the back "sees" an enemy (a contact
+    // put into his list) `d` m from the forward man.
+    const sprungWith = (d: number): boolean => {
+      const sim = createSim(setup(190));
+      const [bid, blue] = unitOf(sim, "blue");
+      redHolds(sim);
+      submitOrder(sim, { tick: 0, issuer: "blue", target: bid, kind: "ambush", rangeM: 40 });
+      run(sim, 3);
+      expect(blue.ambush).toBeDefined();
+      const fwd = sim.state.transform.req(blue.members[1]!), back = blue.members[0]!;
+      fwd.x = 110;
+      const red = unitOf(sim, "red")[1].members[0]!;
+      for (let i = 0; i < 120 && blue.ambush !== undefined; i++) {
+        sim.state.soldier.req(back).contacts = [{ target: red, x: fwd.x + d, y: fwd.y, errM: 2, kind: "seen", tick: sim.state.tick, reportedTick: sim.state.tick }];
+        step(sim);
+      }
+      return blue.ambush === undefined;
+    };
+    expect(sprungWith(30)).toBe(true); // 130 m from the man who sees him, 30 m from the forward man
+    expect(sprungWith(60)).toBe(false);
+  });
+
   it("springs when one of its men fires (an order to fire)", () => {
     const sim = createSim(setup(120));
     const [bid, blue] = unitOf(sim, "blue");

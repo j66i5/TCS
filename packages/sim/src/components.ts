@@ -654,6 +654,9 @@ export interface Unit {
   lineBlockedReported: boolean;
   /** Tick of this unit's last contact call-out on the radio (call-outs are spaced out). */
   lastCallTick: number;
+  /** Tick of this unit's last "drone overhead" call (review step 6: spaced out on its own, apart from the contact
+   *  call-outs; absent: none yet). */
+  lastDroneCallTick?: number;
   /** Standing fire rule (M4.2): when its men open fire on their own. */
   fireRule: FireRule;
   /** Standing rules (M5): no fire on their own beyond this range (0 = the weapon's range), what to do on contact

@@ -742,7 +742,8 @@ function postureAndWatch(ctx: SimContext, state: SimState, id: EntityId, s: Sold
   if (lookForLost(ctx, state, id, s, unitId)) return;
   // Lying blind: he rises to look (every lookEverySeconds, staggered), if kneeling would let him see.
   const lookN = Math.max(1, Math.round(S.lookEverySeconds * TICK_HZ / every));
-  if (s.posture === "prone" && s.mental.suppression < S.riseBelowSuppression && Math.floor((state.tick + id) / every) % lookN === 0
+  // (Review step 6: not a man lying in wait: his unit's ambush holds him down until it is sprung.)
+  if (s.posture === "prone" && state.unit.get(unitId)?.ambush === undefined && s.mental.suppression < S.riseBelowSuppression && Math.floor((state.tick + id) / every) % lookN === 0
     && coveredFrom(ctx, me.x, me.y, threat.x, threat.y, body.prone.heightM * 0.9, me.z, threat.z)
     && !coveredFrom(ctx, me.x, me.y, threat.x, threat.y, body.crouching.heightM * 0.9, me.z, threat.z)) {
     requestPosture(ctx, state, id, "crouching");

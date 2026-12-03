@@ -936,7 +936,18 @@ real projectiles, lose speed very quickly, and wound whoever they meet; helmet a
 down is hit far less, also because small folds in the ground stop fragments that skim it. **Damage**: a small crater, and a hole in a thin wall such as a wooden fence, which
 bullets and men can then pass through. Houses now have roofs, so a grenade lobbed onto a house bursts on the
 roof instead of falling inside. The **fragmentation lab** (`npm run lab -- fragmentation`) bursts grenades
-among rings of men and prints who was hurt at which distance.
+among rings of men and prints who was hurt at which distance; since review step 6 it also has the mortar bombs out
+to 50 m and an air burst over a house against the same burst in the open.
+
+**Mortar bombs throw their fragments sideways** (review step 6): a bomb comes down steeply and its wall bursts
+outward, so four fifths of its fragments fly within 20 degrees of the horizontal instead of evenly in all
+directions. A bomb on the ground is about twice as dangerous close in as before (an 82 mm bomb wounds nine standing
+men in ten at 5 m, a 120 mm bomb nine in ten at 10 m), still far less so for men lying down. The published danger
+radii (60 m against standing men for a 120 mm bomb) are not reached: at 30 m one standing man in ten is wounded.
+**A house roof has tiles and a ceiling** (review step 6): the top of a house, farmhouse, barn or town house counts
+its roof tiles and the board ceiling under the attic as well as the timbers. Fragments of an air burst that come in
+at a slant are stopped (men 6 m to the side of the point under the burst are hit a quarter as often as in the open);
+fragments from straight above still come through, and the blast passes a roof as before.
 
 ## The squads
 
@@ -1117,17 +1128,21 @@ up to half (more for a good leader, less under fire); a runner stops. Each man a
 man recovers on his own, more slowly.
 
 Every second each **unit** gets a morale value (the mean of its men) and a state: shaken, pinned, or **broken** when
-half its able men have **stayed** panicked for a while, or its morale stays below 22 % for 20 s. "A while" is 45 s
+half its able men have **stayed** panicked for a while, or its morale stays below 22 % for as long. "A while" is 45 s
 for a unit that has lost nobody and shorter the more men it has lost (37 s with a quarter down, 30 s with half down);
 the count starts again whenever fewer than half are panicked, for example because the leader rallied a man. Until
 review step 6 a unit could not break in its first two minutes under fire, and then broke on the second: that clock
-is gone. A unit still never breaks within two minutes of rallying. **A held building stiffens a unit**: a man indoors
+is gone. A unit still never breaks within two minutes of rallying. A squad that has lost half its men and is not
+holding a building does not wait at all once half of the rest panic. A vehicle's crew keeps the old rule (no break in
+its first two minutes under fire). In plain words a squad now breaks when half its men have been out of control for
+25 to 45 s; in the attack lab that is typically two men of six down and half a minute more. **A held building stiffens a unit**: a man indoors
 takes a quarter less fear from the same blows, a panicked man indoors cowers where he is instead of running out into
 the street, and a unit with at least half its men indoors needs three times as long (135 s without losses) before it
 breaks. Each man counts once as a loss however often he is hit (down, then dead, or down, then a prisoner); a man
 who comes round counts no more. Squads can break on their own (they run back about 150 m and rally once nothing has
 been fired at their own men for 30 s, or sooner when the platoon leader comes over once they have stopped running:
-8 s); the platoon breaks — and loses the battle — when half its men panic or half its squads have broken, and only
+8 s); the platoon breaks — and loses the battle — when half its men panic or more than half its squads have broken (one
+squad of two is not enough since review step 6), and only
 after losing 30 % of its men (40 % for a defending platoon). Men of a squad that has already broken do not count again
 as panic toward the platoon's half. A unit is outflanked when enemy it or its platoon knows of are spread over more than
 100° around it, or one within 150 m is more than 90° off the main direction. A broken unit of the defence that the
@@ -2233,7 +2248,7 @@ on a phone) shows it again: the battle pauses while you read and goes on at the 
 |---|---|
 | attacking, a meeting, pursuing a withdrawing enemy, moving through an ambush | **At will** |
 | defending, delaying before a withdrawal | **Return** |
-| lying in ambush | a laid **Ambush** at 220 m, each platoon, section and team for itself (it holds its fire until it sees an enemy that close, one of its own men fires or it comes under fire; then at will). As things stand the enemy's vehicles often find the men in wait from over a kilometre and open fire within seconds, which springs it early (a matter for the infantry step) |
+| lying in ambush | a laid **Ambush** at 220 m, each platoon, section and team for itself (it holds its fire until it sees an enemy that close, one of its own men fires or it comes under fire; then at will). Since review step 6 the men **lie down** when the ambush is laid, are put where they can see the road, do not get up to look or to share out magazines, and it is sprung when an enemy any of them sees is within the range of **any** of them. Men in wait among plants or in a dug position, once the ambush has lain a minute (or since before the battle), are much harder to see from a distance, also for thermal sights beyond about 250 m; on bare ground the order hides nobody. The side's carriers stand in hides the column cannot see on its way in, where the map has any. On foot the ambusher now usually fires first; with carriers the German ambusher does, the Russian one still mostly does not (its hulls are found by the column's thermal sights first) |
 | no role (the vehicle sandbox) | the data's default (Return) |
 
 This is part of the battle's input for the player's force (`ForceInput.start`), not an order: nothing goes over the
@@ -2261,6 +2276,12 @@ the pace and the fire rule in force. Tap the line and the card unfolds to its pa
 its head (or the small arrow) to fold it again. Selecting another unit folds it. Beside the folded card the radio log
 shows two lines, beside the unfolded card one, so the card and the log do not cover the map. Upright and on a desktop
 the card is as it was. The Rules panel now has its own "×" and scrolls inside the screen.
+
+**A refused order says why** (review step 6): instead of the bare "unable" the unit answers that no man is fit,
+that the men are not under control, that the vehicle is out of action, or what the order lacked (nothing that can
+engage that, out of reach or nothing to throw, no rounds of that kind left, no vehicle to board, nobody aboard, no
+drone, no smoke dischargers, nobody to evacuate, nothing to repair, no prisoners, not an order for this unit). The
+"drone overhead" call has its own spacing and no longer delays, or is swallowed by, the unit's contact reports.
 
 **The radio log** shows "enemy drone overhead" once per platoon while that platoon keeps seeing the drone; when the
 platoon has not called it for a minute, the next call is a new sighting and is shown again. Never more than one such

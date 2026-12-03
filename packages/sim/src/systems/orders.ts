@@ -321,7 +321,7 @@ export function deliverOrders(ctx: SimContext, state: SimState, events: EventSin
     const ou = state.unit.has(p.order.target) ? p.order.target : state.identity.get(p.order.target)?.unit;
     if (ou !== undefined) forTree(state, ou, p.order.own === true, (x) => { x.orderTick = state.tick; });
     events.emit({ kind: "order.delivered", tick: state.tick, seq: p.seq, target: p.order.target, orderKind: p.order.kind });
-    radioFromTarget(state, p.order.target, res === true ? (p.order.kind === "grenade" && p.order.smoke === true ? "radio.ack.smoke" : `radio.ack.${p.order.kind}`) : res === "unable" ? "radio.unable" : res === false ? "radio.noRoute" : res.unable, events);
+    radioFromTarget(state, p.order.target, res === true ? (p.order.kind === "grenade" && p.order.smoke === true ? "radio.ack.smoke" : `radio.ack.${p.order.kind}`) : res === "unable" ? unableKey(state, p.order) : res === false ? "radio.noRoute" : res.unable, events);
     if (res === false) events.emit({ kind: "move.noRoute", tick: state.tick, target: p.order.target });
   };
   for (const p of due) {
@@ -427,7 +427,7 @@ function ordersCover(state: SimState, a: Order, b: Order): boolean {
 export function applyOrderNow(ctx: SimContext, state: SimState, order: Order, events: EventSink): void {
   const res = applyOrder(ctx, state, order, events, true);
   if (res === true) screenAfterOrder(ctx, state, order, events);
-  if (res !== true) radioFromTarget(state, order.target, res === "unable" ? "radio.unable" : res === false ? "radio.noRoute" : res.unable, events);
+  if (res !== true) radioFromTarget(state, order.target, res === "unable" ? unableKey(state, order) : res === false ? "radio.noRoute" : res.unable, events);
   if (res === false) events.emit({ kind: "move.noRoute", tick: state.tick, target: order.target });
 }
 
@@ -460,6 +460,34 @@ function radioFromTarget(state: SimState, target: EntityId, key: string, events:
   const from = unit.leader !== null && canReport(state.soldier.get(unit.leader)) ? unit.leader : unitSoldiers(state, unitId).find((m) => canReport(state.soldier.get(m)));
   if (from === undefined) return;
   events.emit({ kind: "radio", tick: state.tick, side: unit.side, from, key, params: { callsign: unit.callsign } });
+}
+
+/** The orders a refusal names by what they ask for (review step 6): the last part of `radio.unable.<group>`. */
+const UNABLE_GROUP: Partial<Record<Order["kind"], string>> = {
+  fire: "fire", grenade: "grenade", callFire: "support", mount: "mount", dismount: "dismount", deploy: "deploy", drone: "drone",
+  discharge: "discharge", evacuate: "medical", casualtyPoint: "medical", callAmbulance: "medical", repair: "repair", callRecovery: "repair",
+  takeKit: "supply", supplyPoint: "supply", resupplyAt: "supply", bearers: "supply", callDelivery: "supply", rearRun: "supply",
+  prisonerPoint: "prisoners", escortPrisoners: "prisoners", releaseGuard: "prisoners", callMp: "prisoners",
+};
+
+/**
+ * Why an order could not be carried out (review step 6: "unable" alone told the player nothing): the radio key of
+ * the refusal. First the men (nobody fit; nobody under control), then a crew whose hull is out of action, then what
+ * the order asked for (`radio.unable.<group>`: nothing to fire with, out of reach, no room aboard ...); an order
+ * that is none of these is not one for this unit (`radio.unable.order`).
+ */
+export function unableKey(state: SimState, order: Pick<Order, "kind" | "target"> & { contact?: EntityId }): string {
+  const uid = state.unit.has(order.target) ? order.target : undefined;
+  // mounted: ok whoever was asked, aboard or not
+  const men = uid !== undefined ? unitSoldiers(state, uid) : state.soldier.has(order.target) ? [order.target] : [];
+  const fit = men.filter((m) => { const s = state.soldier.get(m); return isAble(s) && s!.captive === null; });
+  if (men.length > 0 && fit.length === 0) return "radio.unable.noMen";
+  if (fit.length > 0 && fit.every((m) => { const b = state.soldier.req(m).mental.behaviour; return b === "routed" || b === "panicked"; })) return "radio.unable.shaken";
+  const vid = uid !== undefined ? state.unit.get(uid)?.vehicle : undefined;
+  if (vid !== undefined) { const v = state.vehicle.get(vid); if (!v || v.status === "destroyed" || v.status === "abandoned") return "radio.unable.vehicle"; }
+  // (A fire order naming a man who has given up: they do not fire on him.)
+  if (order.kind === "fire" && order.contact !== undefined && state.soldier.get(order.contact)?.captive != null) return "radio.unable.givenUp";
+  return `radio.unable.${UNABLE_GROUP[order.kind] ?? "order"}`;
 }
 
 /**
@@ -963,6 +991,15 @@ function applyOrder(ctx: SimContext, state: SimState, order: Order, events: Even
       // ambush on the whole platoon (the top unit, not its headquarters alone) lifts it. One on part of it leaves the others' cease-fire alone (its own men
       // stay held by it too, until they are fired on).
       if (state.unit.req(order.target).parent === null && !own) state.unit.req(order.target).ceaseFireTick = -1e9;
+      // Review step 6: the men lie in wait (`drills.ambushPosture`): halted men on foot outdoors of the units that
+      // now hold it get down; men at windows, aboard, on the move or busy stay as they are.
+      const wait = ctx.catalog.behaviour.drills.ambushPosture;
+      if (wait !== undefined) for (const m of soldiers) {
+        const s = state.soldier.get(m), t = state.transform.get(m);
+        if (!s || !t || !isAble(s) || s.mount !== undefined || s.posture === wait || s.postureTo !== null || state.action.has(m)) continue;
+        if (state.unit.get(state.identity.req(m).unit)?.ambush?.root !== order.target || (state.mover.get(m)?.waypoints.length ?? 0) > 0 || indoorAt(ctx, t.x, t.y) >= 0) continue;
+        requestPosture(ctx, state, m, wait);
+      }
       break;
     }
     case "defendArc": {
@@ -1091,7 +1128,7 @@ function splitToVehicles(ctx: SimContext, state: SimState, order: Order, crews: 
     const off = (crews.length === 1 ? 0 : side * rank * VEHICLE_SLOT_M);
     const shift = (w: Waypoint): Waypoint => ({ ...w, x: Math.min(Math.max(w.x - fy * off, 1), ctx.map.widthM - 1), y: Math.min(Math.max(w.y + fx * off, 1), ctx.map.heightM - 1) });
     const res = vehicleMove(ctx, state, vid, order.waypoints.map(shift), order.facing);
-    if (res !== true) radioFromTarget(state, c, res === false ? "radio.noRoute" : res === "unable" ? "radio.unable" : res.unable, events);
+    if (res !== true) radioFromTarget(state, c, res === false ? "radio.noRoute" : res === "unable" ? unableKey(state, { kind: order.kind, target: c }) : res.unable, events);
     if (any !== true) any = res;
   });
   return any;

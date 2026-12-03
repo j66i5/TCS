@@ -357,7 +357,7 @@ export function buildScenario(data: DataSet, def: ScenarioDef, hooks: ScenarioHo
     const heading = stance === "ambush" ? (H / 2 > mainP.y ? PI / 2 : -PI / 2) : side === "blue" ? 0 : PI; // facing the other side (the ambush: the route)
     const attacking = stance === "edge";
     const role = side === def.attacker ? "attacker" : "defender";
-    const fv = withVehicles ? placeVehicles(catalog, map, built.flatMap((b) => b.vehicles), attacking, side, mainP, dx, W, H, side === def.attacker && deadGround ? { observers, objectives: [mainP, secondP] } : null, null, navExtra) : null;
+    const fv = withVehicles ? placeVehicles(catalog, map, built.flatMap((b) => b.vehicles), attacking, side, mainP, dx, W, H, side === def.attacker && deadGround ? { observers, objectives: [mainP, secondP] } : null, null, navExtra, stance === "ambush" ? { kill: { x: mainP.x, y: H / 2 }, entryX: edgeX(def.attacker) } : null) : null;
     if (fv) placements.push(...fv.placements);
     // Tanks (M7.6b): the side's tank section, a unit of its own, its crews in their seats.
     const tankWanted = tanksOn === true || tanksOn === role;
@@ -400,7 +400,7 @@ export function buildScenario(data: DataSet, def: ScenarioDef, hooks: ScenarioHo
         // M12.0b ambush: the groups in a line beside the route, each man 6 m from the next along it, facing it.
         const ax = mainP.x + (gi - (groups.length - 1) / 2) * SCENARIO_KIND.ambushSpacingM;
         men.forEach((m, mi) => {
-          const p = freeSpot(map, catalog, Math.min(Math.max(ax + (mi - (men.length - 1) / 2) * 6, 5), W - 5), mainP.y);
+          const p = ambushManSpot(catalog, map, Math.min(Math.max(ax + (mi - (men.length - 1) / 2) * 6, 5), W - 5), mainP.y, H / 2);
           placements.push({ personId: m, x: p.x, y: p.y, heading });
         });
         return;
@@ -653,7 +653,7 @@ function rosterSide(
   const nowRecords = records.filter((r) => !lateIds.has(r.vehicleId)), lateRecords = records.filter((r) => lateIds.has(r.vehicleId));
   const placements: Placement[] = [];
   const heading = stance === "ambush" ? (H / 2 > mainP.y ? PI / 2 : -PI / 2) : side === "blue" ? 0 : PI;
-  const fv = nowRecords.length > 0 ? placeVehicles(catalog, map, nowRecords.map(fvOf), attacking, side, mainP, dx, W, H, dead, null, navExtra) : null;
+  const fv = nowRecords.length > 0 ? placeVehicles(catalog, map, nowRecords.map(fvOf), attacking, side, mainP, dx, W, H, dead, null, navExtra, stance === "ambush" ? { kill: { x: mainP.x, y: H / 2 }, entryX: dx > 0 ? W * 0.08 : W * 0.92 } : null) : null;
   if (fv) placements.push(...fv.placements);
   // Men on foot: every unit's own men and those of sub-units that are no crew of a hull in this battle.
   const present = new Set(nowRecords.map((r) => r.vehicleId));
@@ -677,7 +677,7 @@ function rosterSide(
     }
     if (stance === "ambush") {
       const ax = mainP.x + (gi - (groups.length - 1) / 2) * SCENARIO_KIND.ambushSpacingM;
-      g.men.forEach((m, mi) => { const p = freeSpot(map, catalog, Math.min(Math.max(ax + (mi - (g.men.length - 1) / 2) * 6, 5), W - 5), mainP.y); placements.push({ personId: m, x: p.x, y: p.y, heading }); });
+      g.men.forEach((m, mi) => { const p = ambushManSpot(catalog, map, Math.min(Math.max(ax + (mi - (g.men.length - 1) / 2) * 6, 5), W - 5), mainP.y, H / 2); placements.push({ personId: m, x: p.x, y: p.y, heading }); });
       return;
     }
     let cx: number, cy: number;
@@ -824,6 +824,111 @@ function deadGroundStarts(
   return best.map((c) => ({ x: c.x, y: c.y }));
 }
 
+/** Review step 6 (the ambusher's men): each man's place may be moved up to `stepsM` nearer the road or farther from
+ *  it (never nearer than `minOffM`, never farther than `maxOffM`) to one from which a man lying down (`eyeM`) sees
+ *  the road abreast of him and `alongM` either way (a vehicle's middle, `roadZ` up; seen `seen` or better); the
+ *  first place that sees `need` of the three points, else his place on the line. */
+const AMBUSH_MAN = { stepsM: [0, 8, -8, 16, -16, 24, -24, 32, -32], minOffM: 80, maxOffM: 200, eyeM: 0.3, roadZ: 1.5, alongM: 60, seen: 0.3, need: 2 } as const;
+
+let ambushSightCtx: { map: MapDef; ctx: SimContext } | null = null;
+
+/**
+ * A man's place in the ambush line (review step 6): where he lies he must see the road. On the line itself (`y`)
+ * if he does; else the nearest place a little nearer or farther that does. Before, the line lay at a fixed distance
+ * whatever was in the way, and a column drove through the kill zone unseen by men lying behind a hedge or a fold.
+ */
+function ambushManSpot(catalog: Catalog, map: MapDef, x: number, y: number, roadY: number): { x: number; y: number } {
+  const A = AMBUSH_MAN;
+  if (ambushSightCtx?.map !== map) { const mapIndex = buildMapIndex(map); ambushSightCtx = { map, ctx: { catalog, map, mapIndex, ballistics: buildBallistics(map, catalog, mapIndex, TICK_HZ) } as unknown as SimContext }; }
+  const ctx = ambushSightCtx.ctx, away = y >= roadY ? 1 : -1;
+  let first: { x: number; y: number } | null = null;
+  for (const st of A.stepsM) {
+    const off = Math.abs(y - roadY) + st;
+    if (st !== 0 && (off < A.minOffM || off > A.maxOffM)) continue;
+    const p = freeSpot(map, catalog, x, roadY + away * off);
+    first ??= p;
+    const ez = heightAt(map, p.x, p.y) + A.eyeM;
+    let n = 0;
+    for (const dxm of [0, -A.alongM, A.alongM]) {
+      const rx = Math.min(Math.max(p.x + dxm, 1), map.widthM - 1);
+      const r = sight(ctx, p.x, p.y, ez, rx, roadY, heightAt(map, rx, roadY) + A.roadZ);
+      if (r.blockedBy === null && r.visibility >= A.seen) n++;
+    }
+    if (n >= A.need) return p;
+  }
+  return first!;
+}
+
+/** Review step 6 (the ambusher's hulls): hides searched this far round the ambush, never nearer the route than the
+ *  men's line less `frontM`; the route is watched from the column's edge to `shortM` short of the kill zone, a point
+ *  every `watchStepM`, from a hull sight's height `eyeM`; a hide should look, from that height, onto the road in the
+ *  kill zone (the points `killAtM` before its middle, a hull's middle `killZ` up): each point it does not see costs
+ *  `blindCost` m of distance, and so does a line of fire to it that crosses the men's own line (its half length
+ *  taken as 100 m, 25 m a hull beyond four) within `lineClearM`. */
+const AMBUSH_HIDE = { minM: 40, maxM: 320, frontM: 20, shortM: 180, watchStepM: 30, eyeM: 2.3, killSeen: 0.3, killAtM: [150, 75, 0], killZ: 1.5, blindCost: 80, lineClearM: 15 } as const;
+
+/** Diagnostics of the last ambush hide search (tools and tests): route points seeing each hull, hulls that look onto
+ *  the kill zone, candidate spots and how many were hidden from the whole approach. */
+export let lastAmbushHides: { seen: number[]; seesKill: boolean[]; watchers: number; candidates: number; hidden: number } | null = null;
+
+/**
+ * Where the hulls of a side lying in ambush stand (review step 6: they stood in the open beside their men and the
+ * column's sights found them at once, from its own edge of the map): spots round the ambush, level with the men or
+ * behind them, that the column cannot see on its way in (walls, houses, woods, the ground; its sights taken as
+ * thermal), nearest the ambush, better with a view of the kill zone itself. Where nothing is hidden (open, flat
+ * ground) the least seen spots are taken. Deterministic: the map and the route only.
+ */
+function ambushHides(
+  catalog: Catalog, map: MapDef, grid: NavGrid, region: number, n: number, hullHeightM: number,
+  at: { x: number; y: number }, kill: { x: number; y: number }, entryX: number, W: number, H: number, lineHalfM: number,
+): { x: number; y: number }[] | null {
+  if (n === 0) return null;
+  const A = AMBUSH_HIDE, D = DEAD_GROUND;
+  const mapIndex = buildMapIndex(map);
+  const ctx = { catalog, map, mapIndex, ballistics: buildBallistics(map, catalog, mapIndex, TICK_HZ) } as unknown as SimContext;
+  const dir = kill.x >= entryX ? 1 : -1, off = at.y >= kill.y ? 1 : -1;
+  const watchers: { x: number; y: number; z: number }[] = [];
+  for (let x = entryX; dir * (kill.x - dir * A.shortM - x) >= 0; x += dir * A.watchStepM) watchers.push({ x, y: kill.y, z: heightAt(map, x, kill.y) + A.eyeM });
+  if (watchers.length === 0) return null;
+  const kills = A.killAtM.map((m) => { const x = Math.min(Math.max(kill.x - dir * m, 1), W - 1); return { x, y: kill.y, z: heightAt(map, x, kill.y) + A.killZ }; });
+  const cands: { x: number; y: number; seen: number; kill: boolean; cost: number }[] = [];
+  for (let x = Math.max(D.edgeM, at.x - A.maxM); x <= Math.min(W - D.edgeM, at.x + A.maxM); x += D.stepM) {
+    for (let y = Math.max(D.edgeM, at.y - A.maxM); y <= Math.min(H - D.edgeM, at.y + A.maxM); y += D.stepM) {
+      const d = hypot2(x - at.x, y - at.y);
+      if (d < A.minM || d > A.maxM || off * (y - at.y) < -A.frontM) continue;
+      if (nearestPassable(grid, x, y, 0, region) < 0) continue;
+      const g = heightAt(map, x, y);
+      let seen = 0;
+      for (const o of watchers) {
+        for (const h of [1.2, hullHeightM - 0.1]) {
+          const r = sight(ctx, o.x, o.y, o.z, x, y, g + h);
+          if (r.blockedBy === null && (r.visibility >= D.seenAbove || (r.heatVisibility ?? 0) >= D.heatAbove)) { seen++; break; }
+        }
+      }
+      // (A line of fire that crosses the men's own line is no line of fire: crews do not fire over men lying close
+      // in front of the muzzle. A hide behind the line counts as blind to the points it would fire at across it.)
+      let blind = 0;
+      for (const kp of kills) {
+        const k = sight(ctx, x, y, g + A.eyeM, kp.x, kp.y, kp.z);
+        const behind = off * (y - at.y) > 0, cx = behind ? x + ((kp.x - x) * (at.y - y)) / (kp.y - y) : 0;
+        if (k.blockedBy !== null || k.visibility < A.killSeen || (behind && Math.abs(cx - at.x) < lineHalfM + A.lineClearM)) blind++;
+      }
+      cands.push({ x, y, seen, kill: blind < kills.length, cost: seen * 1000 + blind * A.blindCost + d });
+    }
+  }
+  if (cands.length === 0) return null;
+  cands.sort((a, b) => a.cost - b.cost || a.x - b.x || a.y - b.y);
+  const out: typeof cands = [];
+  for (const c of cands) {
+    if (out.length >= n) break;
+    if (out.some((p) => hypot2(p.x - c.x, p.y - c.y) < D.spacingM - 1e-6)) continue;
+    out.push(c);
+  }
+  if (out.length < n) return null;
+  lastAmbushHides = { seen: out.map((c) => c.seen), seesKill: out.map((c) => c.kill), watchers: watchers.length, candidates: cands.length, hidden: cands.filter((c) => c.seen === 0).length };
+  return out.map((c) => ({ x: c.x, y: c.y }));
+}
+
 /** Men are seen through thin cover by thermal sights: the team's start must hide it almost wholly. */
 const TEAM_SEEN_ABOVE = 0.001;
 
@@ -867,6 +972,9 @@ function placeVehicles(
   catalog: Catalog, map: MapDef, vehicles: ForceVehicle[], attacking: boolean, side: string, mainP: { x: number; y: number }, dx: number, W: number, H: number,
   dead: { observers: readonly { x: number; y: number; z: number; thermal?: boolean }[]; objectives: readonly { x: number; y: number }[] } | null = null,
   tank: TankPlacing | null = null, navExtra: NavGridOptions = {},
+  /** Review step 6: the side lies in ambush at `mainP`: its hulls in hides the column (from `entryX` along y =
+   *  `kill.y`) cannot see on its way in (`ambushHides`). */
+  ambush: { kill: { x: number; y: number }; entryX: number } | null = null,
 ): { records: VehicleRecord[]; vehiclePlacements: NonNullable<ForceInput["vehiclePlacements"]>; placements: Placement[] } {
   const records: VehicleRecord[] = [], vehiclePlacements: NonNullable<ForceInput["vehiclePlacements"]> = [], placements: Placement[] = [];
   const grids = new Map<string, NavGrid>();
@@ -895,6 +1003,23 @@ function placeVehicles(
         let sx = 0, sy = 0;
         for (const p of starts) { sx += p.x; sy += p.y; }
         heading = atan2(mainP.y - sy / starts.length, mainP.x - sx / starts.length);
+      }
+    }
+  }
+  if (ambush && !tank && vehicles.length > 0) {
+    const def0 = catalog.vehicles[vehicles[0]!.type];
+    if (def0) {
+      const grid = grids.get(def0.class) ?? buildNavGrid(map, catalog.terrain, def0.class, 2, 0, [], { clearanceCells: 3, ...navExtra });
+      grids.set(def0.class, grid);
+      let tallest = 0;
+      for (const fv of vehicles) tallest = Math.max(tallest, catalog.vehicles[fv.type]?.body.heightM ?? 2.5);
+      starts = ambushHides(catalog, map, grid, grid.region[Math.floor(H / 2 / 2) * grid.cols + Math.floor(W / 2 / 2)] ?? 0, vehicles.length, tallest, mainP, ambush.kill, ambush.entryX, W, H, Math.max(100, vehicles.length * 25));
+      if (starts) {
+        let sx = 0, sy = 0;
+        for (const p of starts) { sx += p.x; sy += p.y; }
+        // (Facing up the road, where the column comes into the kill zone: a crew's sights look where its gun points.)
+        const up = ambush.kill.x - (ambush.kill.x >= ambush.entryX ? 1 : -1) * AMBUSH_HIDE.killAtM[0];
+        heading = atan2(ambush.kill.y - sy / starts.length, up - sx / starts.length);
       }
     }
   }

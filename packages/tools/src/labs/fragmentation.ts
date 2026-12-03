@@ -111,6 +111,44 @@ export function fragmentationLab(data: DataSet): { open: FragRow[]; wall: FragRo
   return { open, wall, cover };
 }
 
+/** Review step 6 (verification): the mortar bombs' distances, out to the published radii (60 m against standing men). */
+export const BOMB_DISTANCES = [5, 10, 15, 20, 30, 50];
+/** Air bursts over a one-storey house for the roof rows: munition, the men it is fired at, burst height (m; the roof is at 2.8 m). */
+const ROOF_CASES: [string, string, number][] = [["de-120-dm11", "ru", 3.3], ["ru-125-3of26-ainet", "de", 3.3], ["de-155-he", "ru", 9]];
+
+/**
+ * Review step 6 (verification fix): the rows the lab lacked. `bombs`: every mortar bomb with a side spray
+ * (`explosive.spray`) bursting on open ground, men standing and lying at BOMB_DISTANCES. `roof`: an air burst over
+ * a one-storey brick house, men inside 3 and 6 m off the point under it, against the same burst over open ground.
+ */
+export function fragmentationBombs(data: DataSet, seeds = 10): { bombs: FragRow[]; roof: FragRow[] } {
+  const cat = buildCatalog(data, ["de", "ru"]);
+  const bombs: FragRow[] = [], roof: FragRow[] = [];
+  for (const id of cat.ammoIds) {
+    if (cat.ammo[id]?.explosive?.spray === undefined) continue;
+    const targetFaction = id.startsWith("de-") ? "ru" : "de";
+    for (const posture of ["standing", "prone"] as Posture[]) for (const distanceM of BOMB_DISTANCES) bombs.push(burstCase(cat, { ammo: id, targetFaction, posture, distanceM, seeds }));
+  }
+  for (const [ammo, targetFaction, burstZ] of ROOF_CASES) {
+    if (!cat.ammo[ammo]) continue;
+    for (const house of [false, true]) for (const posture of ["standing", "prone"] as Posture[]) for (const distanceM of [3, 6]) roof.push(burstCase(cat, { ammo, targetFaction, posture, distanceM, seeds, burstZ, house }));
+  }
+  return { bombs, roof };
+}
+
+export function fragmentationBombsMarkdown(r: ReturnType<typeof fragmentationBombs>): string {
+  const pct = (a: number, b: number) => (b > 0 ? `${Math.round((100 * a) / b)} %` : "–");
+  const out: string[] = ["### Mortar bombs on open ground (side spray)", "",
+    "Published radii to compare (search extracts, low): 82 mm at least 18 m; 120 mm 25 m against men lying, 60 m against men standing.", "",
+    "| munition | posture | distance m | men | wounded | fragment wounds per man | down at once | dead within 60 min |", "|---|---|---:|---:|---:|---:|---:|---:|"];
+  for (const x of r.bombs) out.push(`| ${x.ammo} | ${x.posture} | ${x.distanceM} | ${x.men} | ${pct(x.wounded, x.men)} | ${x.woundsPerMan.toFixed(2)} | ${pct(x.downAtOnce, x.men)} | ${pct(x.dead60min, x.men)} |`);
+  out.push("", "### Air burst over a one-storey brick house: men inside against men in the open", "",
+    "The roof stops fragments that come in at a slant; those from straight above and the blast pass as before.", "",
+    "| munition | burst height m | where | posture | m off the point below | men | wounded | fragment wounds per man | down at once | dead within 60 min |", "|---|---:|---|---|---:|---:|---:|---:|---:|---:|");
+  for (const x of r.roof) out.push(`| ${x.ammo} | ${x.burstZ ?? 0} | ${x.house ? "in the house" : "open"} | ${x.posture} | ${x.distanceM} | ${x.men} | ${pct(x.wounded, x.men)} | ${x.woundsPerMan.toFixed(2)} | ${pct(x.downAtOnce, x.men)} | ${pct(x.dead60min, x.men)} |`);
+  return out.join("\n");
+}
+
 export function fragmentationLabMarkdown(r: ReturnType<typeof fragmentationLab>): string {
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((100 * a) / b)} %` : "–");
   const out: string[] = [

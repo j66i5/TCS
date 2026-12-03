@@ -740,7 +740,7 @@ function stepMount(ctx: SimContext, state: SimState, uid: EntityId, u: Unit, eve
   const b = u.boarding!, M = ctx.catalog.behaviour.mounting;
   const v = state.vehicle.get(b.vehicle);
   const def = v ? ctx.catalog.vehicles[v.def] : undefined;
-  if (!usable(v) || !def) { delete u.boarding; for (const m of b.queue) halt(state, m); radioFromTarget(state, uid, "radio.unable", events); return; }
+  if (!usable(v) || !def) { delete u.boarding; for (const m of b.queue) halt(state, m); radioFromTarget(state, uid, "radio.unable.vehicleLost", events); return; } // (review step 6: the reason)
   // Who is still to get in: able men not yet aboard; wounded still lying there.
   b.queue = b.queue.filter((m) => { const s = state.soldier.get(m); return walker(s) && s!.mount === undefined; });
   b.casualties = (b.casualties ?? []).filter((m) => { const s = state.soldier.get(m); return carriable(s) && s!.mount === undefined; });

@@ -703,6 +703,13 @@ export const BehaviourFile = withProv({
     claimQuietS: Num(0, 3600), claimClearM: Num(0, 5000),
     note: z.string().optional(), sources: z.array(z.string()).optional(), confidence: z.enum(["high", "medium", "low"]).optional(),
   }).strict().optional(),
+  /** House clearing 2026-12-03: the computer commander's attack on a house. See BehaviourDef.commander. */
+  commander: z.object({
+    attack: z.object({
+      supportStartMarginM: Num(0, 1000).optional(), objectiveHouseFirst: z.boolean().optional(), clearHoldMaxS: Num(0, 3600).optional(),
+    }).strict(),
+    note: z.string().optional(), sources: z.array(z.string()).optional(), confidence: z.enum(["high", "medium", "low"]).optional(),
+  }).strict().optional(),
 });
 export type BehaviourT = z.infer<typeof BehaviourFile>;
 

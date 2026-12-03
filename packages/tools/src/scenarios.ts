@@ -101,6 +101,9 @@ function occupyControllers(input: BattleInput): Controller[] {
  * platoon, with 12 mortar bombs and 4 smoke) starts `HOUSE_CLEAR_FRONT_M` east of the house and attacks: its
  * commander orders the house cleared once it assaults. The commander commands platoons' squads, so each side's
  * squads are put under a platoon with no men of its own.
+ * House clearing 2026-12-03: the battle no longer ends the moment the one defending squad breaks, nor when it is
+ * spent (`endOnDefeat` false, `spent` false): it runs on until the field is decided (one side holds the house, no
+ * contact for `battleEnd.quietS`) or the time is up, so that the attack is seen going into the house.
  */
 const HOUSE_CLEAR_FRONT_M = 200;
 function houseClearBattle(data: DataSet, seed: number, seconds: number): BattleInput {
@@ -135,7 +138,7 @@ function houseClearBattle(data: DataSet, seed: number, seconds: number): BattleI
     });
   }
   input.rules.objectives = [{ id: "main", nameKey: "objective.main", x: hx, y: hy, radiusM: 30, points: 100, holder: "blue" }];
-  input.rules.victory = { casualtyPoints: 5, endOnDefeat: true, decided: true };
+  input.rules.victory = { casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false };
   input.rules.support = [{ side: "red", he: 12, smoke: 4 }];
   return input;
 }

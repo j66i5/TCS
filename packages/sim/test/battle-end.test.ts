@@ -49,6 +49,16 @@ describe("the end of a decided battle (review 2026-11-24 problem 3)", () => {
     expect(sim.state.ending).toBeUndefined();
   });
 
+  it("`rules.victory.spent` false switches the spent end off (house clearing 2026-12-03): the battle runs on", () => {
+    const sim = createSim(setup(null, (i) => { i.rules.victory = { casualtyPoints: 10, endOnDefeat: false, decided: true, spent: false }; }));
+    run(sim, 2);
+    downMen(sim, redMen(sim).slice(1));
+    const ev = run(sim, 200);
+    expect(ev.some((e) => e.kind === "battle.ending" || e.kind === "battle.ended")).toBe(false);
+    expect(sim.state.ended).toBeFalsy();
+    // (With the rule on, the same battle ends: the test above.)
+  });
+
   it("the spent end is called off when the side climbs back over a quarter", () => {
     const sim = createSim(setup());
     run(sim, 2);

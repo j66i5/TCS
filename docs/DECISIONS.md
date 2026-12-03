@@ -12261,3 +12261,109 @@ the real test.
 **Open:** the owner's play test on his phone with a recorded "is it fun" verdict, his `?perf=1` numbers (photo and
 flat look) and two linked campaign battles; review step 6 part 2 (unfinished, unreviewed, on the local branch
 `claude/infantry-realism-part2-wip`).
+
+## 2026-12-03 — House clearing: the attack gets inside
+
+The house-clear showcase (one German squad around a two-storey house, two Russian squads with 12 mortar bombs
+attacking from 200 m, both under the AI commander) had never put an attacker into the house: 0 of 24 seeds in review
+step 6, 0 of 16 again today. A diagnosis run found five separate places where the attack stopped. Three were faults
+of the commander, one was the scenario's end rule, one is the defender's siting (an owner question, not touched).
+
+Built on `main` 2e11dfb. The planned first half (men returning fire toward its source) is **not** on this branch: no
+such commit existed here, so every number below is against plain main.
+
+**What a player will notice.**
+- **An attacker that starts close no longer walks backwards first.** Starting 200 m from the house, both squads used
+  to be sent back to a line 330 m out. Now the line is never behind the start.
+- **A house that is the objective is cleared, not walked at.** The assault squad is ordered to clear that house
+  (stack at the door, grenade, room by room) whatever it knows of the enemy inside. Before, it was sent at the bare
+  point, or at a neighbouring house.
+- **Taking the ground does not stop the clearing.** When the last defender leaves the 30 m ring the objective
+  changes hands. The commander used to tell the whole platoon to lie down and hold at that moment, which ended the
+  drill at the door. It now lets the clearing finish (for at most five minutes) and does not break off for losses
+  meanwhile.
+- **The showcase battle runs on after the defending squad breaks.** It used to end that second. It now ends when
+  one side holds the house and nobody has fired for three minutes, or at the time limit.
+
+**What changed** (values in `core/behaviour.json`, new optional block `commander.attack`, read by the AI commander
+only; without a key the commander does what it did; the rules are pure functions in `packages/ai/src/house-attack.ts`).
+- `supportStartMarginM` = **40**: the support line lies at `min(330 m, distance from the start to the objective
+  - 40 m)`. 40 m is the distance at which a squad already counts as on its place.
+- `objectiveHouseFirst` = **true**: when the objective's point lies in a building with an interior and a way in, the
+  assault element's next house is that one, with no enemy needed in it and no reach limit.
+- `clearHoldMaxS` = **300**: while the objective is held and that house is not cleared, the commander stays in its
+  assault phase for up to 300 s; it does not withdraw for losses in that time; when it does go to "hold", the order
+  to lie down goes squad by squad and skips a squad still clearing or just sited in the house it took.
+- `rules.victory.spent` (new, optional, sim): `false` switches the "side-spent" end off for a battle. The house-clear
+  scenario now has `endOnDefeat: false, decided: true, spent: false`. No other scenario sets it.
+- Lab `npm run lab -- house showcase [seeds] [seconds] [first seed]`: new columns (red's nearest man, the drill on the
+  objective's own house, the stage it reached, the defenders still in the house when the first attacker got in) and
+  a line of stage counts and winners.
+
+**Before and after, stage by stage** (16 battles of 900 s each; "in the house" = an able attacker indoors in the
+objective's house; each row adds one change to the row above).
+
+Seeds 1-16:
+
+| step | red within 120 m / 60 m | drill on the objective's house | stacked at the door | a man in the house | winner blue / red |
+|---|---|---:|---:|---:|---|
+| main | 7 / 1 | 2 | 0 | **0** | 7 / 9 |
+| + support line not behind the start | 10 / 3 | 4 | 0 | 0 | 10 / 6 |
+| + the objective's house first | 10 / 3 | 6 | 1 | 1 | 9 / 7 |
+| + holding does not end the drill | 10 / 3 | 6 | 1 | 1 | 9 / 7 |
+| + the battle runs on after the defender breaks (final) | 12 / 8 | 11 | 7 | **7** | 9 / 7 |
+
+Seeds 25-40:
+
+| step | red within 120 m / 60 m | drill on the objective's house | stacked at the door | a man in the house | winner blue / red |
+|---|---|---:|---:|---:|---|
+| main | 5 / 3 | 1 | 0 | **0** | 8 / 8 |
+| + support line not behind the start | 7 / 3 | 5 | 1 | 0 | 2 / 14 |
+| + the objective's house first | 7 / 3 | 6 | 1 | 0 | 2 / 14 |
+| + holding does not end the drill | 7 / 3 | 6 | 1 | 0 | 2 / 14 |
+| + the battle runs on after the defender breaks (final) | 15 / 14 | 16 | 12 | **12** | 4 / 12 |
+
+Together: an attacker in the house in **19 of 32** battles (0 of 32 before); the defender wins 13 of 32. The target
+set for this step, 10 of 16 on seeds 1-16, is **not met there (7)** and met on the second set (12). The first three
+changes show almost nothing alone because the old end rule cut the battle off. The final row also holds three small
+follow-ups that changed no count on these seeds: no withdrawal for losses while clearing a held objective, no reach
+limit for the objective's house, and no assault order in the look in which the house is reported taken.
+
+Tried and not kept (same 32 seeds, final code otherwise):
+
+| variant | in the house, seeds 1-16 | seeds 25-40 | kept? |
+|---|---:|---:|---|
+| smoke screen held back until the assault squad has closed in | 8 | 11 | no: 19 of 32 either way |
+| the assault squad given 240 s longer to walk in when still far out | 8 (with the smoke variant) | 11 | no: no change |
+| `supportStartMarginM` 0 (stay at the start) | 7 | 9 | no |
+| `supportStartMarginM` 80 | 8 | 8 | no |
+
+**Other battles** (`npm run batch`, seeds 21-24, 900 s, main against this branch): no winner changes.
+
+| scenario | battles identical | the rest |
+|---|---|---|
+| platoon | 3 of 4 | seed 22: red wins both; men down 17/4 -> 19/5 |
+| platoon-ru | 3 of 4 | seed 22: blue wins both; men down 17/12 -> 15/13 |
+| hold-resupply | 4 of 4 | – |
+
+**What stays open.**
+- **Every entry is into a house the able defenders had already left**: 0 of 19 had an able defender inside when
+  the first attacker came in. The attack gets in after the defender has broken or been shot out of the ring; a
+  clearing against a held house is still not shown. The commander still puts one to three of the six defenders in
+  the house and the rest outside (owner question in STATE; more men inside makes the house harder and entries
+  rarer: the diagnosis measured 6-9 of 16 with the squad garrisoned).
+- **The 13 battles the defender wins are attacks beaten on the way in**: on seeds 1-16 red broke or lost 6-12 of
+  its 12 men in all nine, its nearest man 42-174 m from the house (eight of the nine never nearer than 88 m). Much of
+  that is lost while it lies on the support line in view of the house waiting for its mortars.
+- **The assault squad is slow.** It often falls back 100 m on its own when pinned (the contact drill), its route
+  round the houses is long, and the clearing drill's bounds cover 150 m in about five minutes. In seed 33 it was 8 m
+  from the house when the 900 s ran out.
+- **The battle is longer**: 13 of 32 now run to the 900 s limit (7 of 32 before), the rest end as "battle-decided".
+- **Golden replays need `npm run golden:update`** (not run here, as asked): every golden fails on the catalog
+  fingerprint as after any data change; house-clear-s1 also changes in substance (the first orders).
+
+**Checks.** Typecheck, lint, data lint: no errors. Test files run and passing (21 files): `house-attack` (new: each rule alone, the scenario's first orders with and without the data, one whole
+battle), `battle-end` (the `spent` switch), `lab-house`, `scenario-house-clear`, `commander-clear`, `commander`,
+`attack-d4a`, `architecture`, `scenario-platoon`, `fixture-faction`, the data package, and eight more commander
+files (night, fallback, house re-site, re-acquire, fires, siting, hold, defence posts). Not run: the whole
+`npm test`, the timing tests, the browser checks.

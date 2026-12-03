@@ -597,6 +597,18 @@ export interface BehaviourDef {
    * no claim).
    */
   battleEnd?: { quietS: number; noticeS: number; spentShare: number; spentForS: number; spentCancelShare: number; defenderEnemyShare: number; claimQuietS: number; claimClearM: number };
+  /**
+   * The computer commander's attack (house clearing 2026-12-03; read by the AI only, the sim never does; each key
+   * optional, without it the commander does what it did).
+   * `supportStartMarginM`: the support line is laid no farther from the objective than where the side starts, less this
+   * (it used to be `supportM` out even when the side started nearer: the squads sneaked back first).
+   * `objectiveHouseFirst`: when the objective's point lies in a house with an interior, the assault element is sent to
+   * clear that house (the sim's clearing drill) whatever is known of the enemy, before any other house and instead of
+   * an assault on the bare point. `clearHoldMaxS`: an objective that changed hands while that house is not yet cleared
+   * does not end the assault (its "hold" order would end the drill) for up to this long, and the attack is not broken
+   * off for losses meanwhile (as it is not once it holds).
+   */
+  commander?: { attack: { supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number } };
   consolidate?: {
     quietS: number; haltS: number; stepS: number; maxParallel: number; rangeM: number; beltsMin: number; magGap: number; packageGap: number;
     casualtyM: number; lowMags: number; takeS: number; leaveMags: number; nestHandM: number; nestCacheM: number; kitM: number; kitS: number;

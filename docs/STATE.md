@@ -62,10 +62,10 @@ stood here until today is kept unchanged in
    and, before any M13 work, faster auto-resolve: confirm with the owner after the play test.
 
 ## Open owner decisions
-- **House-clear showcase.** No attacker gets into a room in any of 24 seeds. Causes: the defender's commander keeps
-  half the squad outside, the attack does not cross the last 200 m, riflemen in the open neither see nor suppress
-  men at windows. A step of its own, or leave it? Also still true there: a side of six can be beaten within two
-  minutes when it loses half its men in a minute (5 of 16 seeds).
+- **House-clear showcase.** On the branch `claude/house-clear` (not merged, goldens not updated) an attacker gets
+  into the house in 19 of 32 battles (0 before), always after the able defenders had left it. Still open: the
+  defender's commander keeps half the squad outside the house (put more inside?), and the attack is beaten at
+  100-190 m in the battles the defender wins. DECISIONS 2026-12-03, "the attack gets inside".
 - **Riflemen fire little.** They fire when they see an enemy, and most of the time they see none. Should men also
   fire toward where incoming fire comes from when they are pinned hard or see nobody? (Platoon-ru seed 30: the
   defender fired 63 rounds against 2,587.)

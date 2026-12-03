@@ -31,6 +31,7 @@ import {
   cacheHolds, carrierHitNear, dismountDistance, dismountSpot, mountedAssaultDef, threatMenFor, siteSupportPost, supportPost, supportReachM, type VehicleState,
 } from "@tcs/sim";
 import { approachPoints, seenShare, siteDefence, siteOverwatch, type SitingGroup } from "./siting";
+import { assaultGoesOn, lossesBreakOff, objectiveHouse, supportDistance } from "./house-attack";
 import { isArmourSection, overwatchBounds, tankSections, TANKS, tankVehicles, type TanksMemory } from "./tanks";
 import { recoveryCalls } from "./recovery";
 import { logisticsOrders, type LogisticsMemory } from "./logistics";
@@ -162,6 +163,8 @@ export const COMMANDER = { stepSeconds: 5, /** Morale rework 2026-11-15: no new 
 
 type Phase = "start" | "ride" | "advance" | "recon" | "assault" | "second" | "hold" | "withdraw";
 interface Memory extends TanksMemory, LogisticsMemory {
+  /** House clearing 2026-12-03: the objective (index) held while its house is not cleared, and since which tick. */
+  clearHold?: [number, number];
   phase: Phase; phaseTick: number; target: number; lastFire: number; lastAssault: Record<string, number>; pulledBack: number[]; counterTick: number; lastGrenade?: Record<string, number>; lastHe?: number; lastSmoke?: number;
   /** M7.2 ride and dismount: the last vehicle hit it has seen (polled `lastHitTick`), squads and men ordered out,
    *  vehicles waiting for their squad to get back in during a withdrawal. */
@@ -883,6 +886,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
       const all = topIds.flatMap((id) => members(view, id));
       // ---- night (M9.6): the light its men see by; the attack's distances and the illumination round.
       const N = COMMANDER.night, dark = view.environment.light < N.belowLight;
+      // House clearing 2026-12-03: the attack's rules from data (absent: as before).
+      const ATK = input.catalog.behaviour.commander?.attack;
       const sneakM = dark ? COMMANDER.sneakM * N.sneakFactor : COMMANDER.sneakM;
       const supportM = dark ? COMMANDER.supportM * N.supportFactor : COMMANDER.supportM;
       /** One illumination round over (x, y), by the mortars, else the artillery (not while its battery is moving;
@@ -1240,7 +1245,9 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
         return { kind: "move", waypoints: [{ x: clamp(vt.x - ux * COMMANDER.withdrawReverseM, W), y: clamp(vt.y - uy * COMMANDER.withdrawReverseM, H), mode: "run", reverse: true }, end] };
       };
       const vehiclesLost = ownVehicles.length > 0 && lostVehicles >= COMMANDER.vehicleLossShare * ownVehicles.length;
-      if (mem.phase !== "withdraw" && mem.phase !== "hold" && (down > tolerance || vehiclesLost)) {
+      // (House clearing 2026-12-03: nor while it holds the objective and is clearing its house, as in "hold".)
+      const clearingHeld = mem.clearHold !== undefined && holds(mem.clearHold[0]);
+      if (lossesBreakOff(mem.phase, clearingHeld) && (down > tolerance || vehiclesLost)) {
         // Squads within reach of their vehicle get back in (owner Q24); the others break contact on foot.
         mem.remount = [];
         const near = (uid: EntityId, men: EntityId[]): EntityId | undefined => {
@@ -1311,7 +1318,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
         const foot = navFor(ground(), "foot").grid;
         const aims = [{ x: tgt.x, y: tgt.y }, ...[0, 1, 2, 3].map((k) => ({ x: tgt.x + cos((k * PI) / 2) * tgt.radiusM * 0.6, y: tgt.y + sin((k * PI) / 2) * tgt.radiusM * 0.6 }))];
         mem.places = {};
-        mem.placesD = supportM;
+        // (House clearing 2026-12-03: never behind where the side starts.)
+        mem.placesD = supportDistance(supportM, hypot2(sx - tgt.x, sy - tgt.y), ATK?.supportStartMarginM);
         squads.forEach((sq, i) => {
           let best: [number, number] | null = null, bestScore = -1;
           for (const dd of COMMANDER.placeDepthsM) for (const da of COMMANDER.placeAsideM) {
@@ -1415,11 +1423,22 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
       };
       const houseMid = (bi: number) => { const fp = input.map.buildings[bi]!.footprint, n = fp.length / 2; let x = 0, y = 0; for (let k = 0; k < n; k++) { x += fp[k * 2]! / n; y += fp[k * 2 + 1]! / n; } return { x, y }; };
       const inMainRing = (bi: number) => { const h = houseMid(bi); return hypot2(h.x - main.x, h.y - main.y) <= main.radiusM + CL.ringSlackM; };
+      /** The house the objective's point lies in (`objectiveHouseFirst`; index in map.buildings), or -1. */
+      const objHouse = (): number => objectiveHouse(ground(), tgt.x, tgt.y, ATK);
+      /** That house cleared by this side (and no enemy known in it since)? */
+      const objHouseTaken = (bi: number): boolean => {
+        const b = input.map.buildings[bi]!;
+        return (mem.taken ?? []).includes(b.id) && (mem.houseSeen?.[String(b.id)] ?? -1e9) <= (mem.takenAt?.[String(b.id)] ?? -1e9);
+      };
       /** The next house squad `sq` clears on its way to the objective (index in map.buildings), or -1. */
       const nextHouse = (sq: EntityId): number => {
         const c = centre(sq);
         if (!c) return -1;
         const ctx = ground();
+        // House clearing 2026-12-03: the objective's own house first, whatever is known of the enemy in it.
+        const ob = objHouse();
+        // (No reach limit: it is where the squad is being sent in any case.)
+        if (ob >= 0 && houseFree(ob, sq)) return ob;
         const dl = hypot2(tgt.x - c.x, tgt.y - c.y) || 1, vx = (tgt.x - c.x) / dl, vy = (tgt.y - c.y) / dl;
         const busy = new Set(Object.entries(mem.clearing ?? {}).filter(([k]) => k !== String(sq)).map(([, v]) => v[0]));
         const ringDefended = all.some((m) => knownMen(m).some((c) => tick - c.tick <= CL.enemySeconds * 60 && hypot2(c.x - tgt.x, c.y - tgt.y) <= tgt.radiusM));
@@ -1905,7 +1924,17 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
         case "second": {
           // In the second phase, the main objective lost again comes first.
           if (mem.phase === "second" && !holds(0)) { mem.target = 0; mem.phase = "assault"; mem.lastAssault = {}; delete mem.reserve; delete mem.reserveLead; delete mem.reserveSq; delete mem.reserveAt; }
-          if (holds(mem.target)) {
+          // House clearing 2026-12-03: the objective is a house not yet cleared: the assault goes on (for at most
+          // `clearHoldMaxS`), since the order to go down and hold would end the clearing drill.
+          const goesOn = (() => {
+            if (!holds(mem.target)) { delete mem.clearHold; return false; }
+            const oh = objHouse();
+            if (oh < 0 || objHouseTaken(oh)) return false;
+            if (mem.clearHold === undefined || mem.clearHold[0] !== mem.target) mem.clearHold = [mem.target, tick];
+            return assaultGoesOn(oh, false, (tick - mem.clearHold[1]) / 60, ATK);
+          })();
+          if (holds(mem.target) && !goesOn) {
+            delete mem.clearHold;
             (mem.att ??= { baseLooks: 0, maskedLooks: 0, taken: 0, reserveKept: 0, reserveCommitted: 0, committedBeforeTake: 0, baseBounds: 0 }).taken++;
             // (A reserve still held is released: the objective fell without it.)
             if (mem.reserve !== undefined && mem.reserve >= 0) mem.reserve = -1;
@@ -1916,7 +1945,14 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
               mem.target = next; mem.phase = next === 0 ? "assault" : "second"; mem.phaseTick = tick; mem.lastAssault = {};
               delete mem.flank; delete mem.axis;
               if (next === 0) { mem.closed = []; mem.closedAt = {}; mem.resumeN = {}; delete mem.reserve; delete mem.reserveLead; delete mem.reserveSq; delete mem.reserveAt; }
-            } else { mem.phase = "hold"; toAll({ kind: "posture", posture: "prone" }); }
+            } else {
+              mem.phase = "hold";
+              // (A squad still clearing a house keeps its drill: an order to its platoon would end it. One that took the
+              // objective's house has just been sited in it, window by window.)
+              const busy = ATK === undefined ? [] : squads.filter((sq) => view.unit.get(sq)?.drill?.kind === "clear" || mem.held?.[String(sq)] !== undefined);
+              if (busy.length === 0) toAll({ kind: "posture", posture: "prone" });
+              else for (const sq of squads) if (!busy.includes(sq)) order(sq, { kind: "posture", posture: "prone" });
+            }
             break;
           }
           // The base of fire: the first squad still standing (in the second phase the weakest), the rest assault.
@@ -1951,6 +1987,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
           // one left to assault.)
           noteHouses();
           reviewClearings();
+          // (House clearing 2026-12-03: the objective's house just cleared: nothing more to assault; "hold" at the next look.)
+          if (goesOn) { const oh = objHouse(); if (oh < 0 || objHouseTaken(oh)) break; }
           const free = assaulters0.filter((sq) => mem.held?.[String(sq)] === undefined);
           const assaultersAll = free.length > 0 ? free : assaulters0;
           // D4a reserve (SPEC 6.9; owner to review): in the assault on the main objective, with `reserve.minSquads`

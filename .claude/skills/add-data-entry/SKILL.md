@@ -20,4 +20,6 @@ Steps:
 3. `npm run lint:data` - fix every error; review warnings.
 4. `npm test` - the fixture-faction and loader tests must stay green. If a golden replay's catalog fingerprint
    changes, the change is intended: record it in `docs/DECISIONS.md` and run `npm run golden:update`.
-5. List new low-confidence entries in `docs/STATE.md` under "Open questions for the owner" so he can review them.
+5. Run `npm run lint:data -- --table`: it rewrites `docs/research/low-confidence.md`, the list of low-confidence
+   entries the owner reviews. Name the new ones in the `docs/DECISIONS.md` line of the change. (STATE.md is one
+   short note since 2026-12-03 and holds no data lists.)

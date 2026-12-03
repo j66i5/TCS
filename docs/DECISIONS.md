@@ -12169,3 +12169,95 @@ An independent re-measure on seeds the builder had not used found no major probl
 - **Area-fire test loosened against main:** `areafire.test.ts` now asks for two or more bursts (was more than two)
   on seed 3, with a wider place check; a squad that breaks and runs in the gunner's sight is shot directly, so the
   hull fires fewer area bursts at the place (two bursts on 2 of 6 seeds, one on the rest).
+
+## 2026-12-03 — Review step 7: plan gates (handover note, HOW_IT_WORKS, roadmap statuses, CI timing)
+Step 7 of the whole-game review (`docs/reviews/2026-11-24-game-review.md`, section 9): "rewrite STATE to one screen;
+update HOW_IT_WORKS; add a 'built, target not met' status in ROADMAP; give CI speed tests noise margins; then your
+phone play session". Everything but the play session is in this entry. No data file and no simulation code changed;
+the golden replays are unchanged.
+
+**Owner answers of 2026-11-24, recorded here** (until now they stood in STATE only, now `docs/history/`): Q1 "Fix
+and accept first": review steps 1-7, then the owner's recorded phone play test, before any new milestone. Q2 "M13
+first", then M14. Q3 a battle ends on its own when the objectives are held with no contact for a few minutes, plus a
+"Claim victory" button. Q4 the default fire rule is "At will" when attacking and "Return" when defending. Q2 stands;
+the review advises M14 first and faster auto-resolve before any M13 work, to be confirmed after the play test.
+
+**Documents.**
+- **STATE.md** cut from 1029 lines to about 100 (about two screens): what the game is, what is live, the review
+  steps done, what comes next in order, the open owner decisions, the known weak spots with their numbers. The old
+  text is kept unchanged in `docs/history/STATE-until-2026-12-03.md`. Older open owner questions stay there, under
+  "Open questions for the owner"; STATE points to them.
+- **ROADMAP.md** has a new status, **🟠 built, target not met**: built, checked and merged, but a number the plan
+  set as its target was measured and missed. A section lists the review's steps with their state, and a table lists
+  the twelve items with that status, each with its target, the measured value and its entry here. Marked 🟠: sight
+  realism, M7.5e, M7.6b, M7.6c, M7.6d, D4a, M10 (four slices), M12 (12.4), review step 4 and review step 6 part 1.
+  The headers of M7.5 and M7.6 follow their slices (🟠), M9 is ✅, M8 stays 🔶 (the balance part of M8.5 was never
+  built). One number was wrong and is corrected: re-acquisition after sight realism is 17.5 % and 10.8 %, not 29 %
+  and 13 %. M9.1 to M9.3b had no line and have one now.
+- **HOW_IT_WORKS.md** brought up to date against the code and data (it still said "end of M0", "no first aid" and
+  "321 tests"): the start menu and battle types, the review's four tabs, morale and breaks as built in step 6, map
+  sizes, and chapters that were missing. Fixed after an independent check: the hold battle's attacker has a sixth
+  of the platoon battle's mortar rounds, not a third (`attackerMortarShare`); volleys for effect are 10 to 12 s
+  apart; a drone keeps 15 % of each battery as a reserve (about 25 and 34 minutes of flying, not 30 and 40); the
+  Puma's MELLS missile was missing and has a paragraph; the artillery battery's ten minutes out of action after
+  every third mission; the kinds lab, `?perf=1`, `npm run phoneperf` and `npm run probe`. Not read line by line by
+  anyone in this step: the chapters on the screen, the photo map and interiors (spot checks only).
+- Pointers to STATE sections that no longer exist are fixed (`add-data-entry` skill step 5, `docs/RESUME.md`,
+  `docs/plans/roadmap-detail.md`).
+
+**CI timing.** What went wrong before: the speed floors were held against the clock, and the CI runners come in
+speed classes. Over 25 runs on main (2026-11-18 to 11-26) the plain bench battle ran at 15.2x to 30.1x real time
+(median 20.8x), a spread of 2.0. On the slow runners the spotting benches measured 7.1 to 7.9x against a floor of
+8x with no change in the code. Divided by the bench's speed in the same run, each battle stays within 1.09 to 1.23
+(the spotting benches 1.42).
+- **Floors are asked of a reference machine** (`packages/tools/test/perf-gate.ts`): one that runs the bench battle
+  at 20x (best of three after a warm-up). A machine that runs the bench slower is asked proportionally less, a
+  faster one proportionally more. No floor number changed (8x, 3x, 4x; the "within 5 %", "35 %" and "10 %" tests
+  as before).
+- **A floor that fails is measured again**, up to 3 tries, no new try after 90 s. Every try is held against the
+  machine speed measured at the start of the test file. The first draft let a repeat ease the floor by up to 10 %
+  (a bench run after other battles came out lower every time in the check); that is removed, so a repeat never
+  asks less than the first try.
+- **Room above the floors** in those runs (speed / bench speed, against floor / 20): spotting 27-45 %, spotting
+  with smoke 14-38 % (five runs each only: recheck after about 20 runs of the new job), bench-vehicles 21-49 %,
+  bench-tanks 32-49 %, bench-drones 101-118 %, bench-medical 89-129 %, 20,000 projectiles 28-51 %, bench-combined
+  24-44 %, the fragment volley over 400 %, bench-company about 300 %. A slowdown of one of these battles fails for
+  certain above the top of its range (spotting 31 %, smoke 28 %, vehicles and tanks 33 %, projectiles 34 %,
+  combined 30 %) and may fail from the bottom of it (12 to 24 %). Against the clock alone the same battles had 0
+  to 7 % room on the slowest runners and 87 to 114 % on the fastest.
+- **The bench battle's own floor on the clock is raised from 8x to 12x** (`BENCH_CLOCK_FLOOR_X`). Reason: the
+  reference machine cannot see a slowdown that hits the bench battle and the measured battle alike, and the
+  spotting benches share most of their code with it. The slowest CI run was 15.2x, so 12x leaves 21 % there, 42 %
+  on a middle runner and 60 % on the fastest. This is weaker than the old clock floors were on slow runners and
+  about what they were on fast ones; it is the price of not failing on a slow machine. A measure without game code
+  (`rawYardstick`) is printed in every run to see later whether it would serve better.
+- **CI jobs** (`.github/workflows/ci.yml`): the speed tests run in a job `perf` of their own (step limit 20 min,
+  job 25 min; they took 2.7 to 5.4 min, and with most floors failing the estimate is 15 to 18 min on a slow
+  runner). The deploy needs `check` and `perf`. The `check` job's limit goes from 40 to 60 minutes: its test step
+  took 34 minutes on 2026-12-03 (21 minutes on the next runner, same code), which with set-up and the speed tests
+  is 42 minutes.
+- **Default test time limit 60 s -> 180 s** (`vitest.config.ts`). Main's check for #124 failed on 2026-12-03
+  because `commander-clear` replays a whole battle and took 66 s on a slow runner; nothing was deployed until the
+  next run (#125) passed on a faster one. A time limit cannot stop a running battle here, it only turns a slow
+  pass into a failure. Pull request #126 raises the limit of that one test and is made unnecessary by this.
+- **Corrected while checking:** the first draft of the CI comment said the 40-minute limit had cancelled a run on
+  2026-11-26. It had not: that run was cancelled after 24 minutes by the next push.
+
+**Left as they are** (found by the check, not factual errors; each would change what a speed test measures and
+wants CI runs first): bench-drones' repeat measures the battle's next 60 s, not the same 60 s; bench-caches adds
+rounds only while it fails (3 to 6); the fragment volley's tick limits are judged on the best try.
+
+**One ratio check re-measures too:** bench-combined's "at most 35 % more than the same load parked" takes two
+rounds, then up to two more while it is not met (it measured 37 % once on a busy container, then passed).
+
+**Checks on this branch (2026-12-03, a busy 4-core container).** `npm test`: 224 files, 1975 tests, 1969 passed and
+6 skipped, 24 minutes. Typecheck, lint and data lint: no errors. `npm run test:perf`, run alone (bench battle
+17.8x and 18.5x, single runs from 12.6x): every scaled floor passed, the spotting bench and bench-tanks on the third
+try (16 % and 1 % above); spotting with smoke 6 % above, bench-vehicles 30 %, bench-drones 51 %, bench-medical
+83 %, bench-company 213 %, projectiles 29 %, bench-combined 4 %. The one failure was the ratio check above (before
+its change); the file passed when run again. The new CI job itself has not run yet: its first runs on GitHub are
+the real test.
+
+**Open:** the owner's play test on his phone with a recorded "is it fun" verdict, his `?perf=1` numbers (photo and
+flat look) and two linked campaign battles; review step 6 part 2 (unfinished, unreviewed, on the local branch
+`claude/infantry-realism-part2-wip`).

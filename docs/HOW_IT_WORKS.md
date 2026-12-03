@@ -1,13 +1,16 @@
 # How it works — a guided tour
 
-Plain-language tour of the systems as they exist **now** (end of M0). Updated every session. Words in
-`code font` are names you can search for in the repository.
+Plain-language tour of the systems as they exist **now** (last checked against the code and data on 2026-12-03,
+after step 6 of the whole-game review). Updated every session. Words in `code font` are names you can search for in
+the repository.
 
 ## The battle (M6)
 
-The app opens a generated battle: a platoon attacks a platoon that holds two objectives (red rings with their
-holder's colour; the line under the top bar shows who holds what and the time left, 40 minutes). By default you
-command the German platoon attacking from the west; `?side=red` gives you the Russians, `?attacker=red` makes
+The app opens on the **start menu** (see "Starting a battle" below). Its plain quick battle is the one described
+here: two platoons attack one platoon that holds two objectives (red rings with their
+holder's colour; the line under the top bar shows who holds what and the time left, 40 minutes), on a generated map
+of about 1.2 × 0.9 km. A link with any option opens a battle directly, without the menu: by default you
+command the German side attacking from the west; `?side=red` gives you the Russians, `?attacker=red` makes
 the Russians attack, `?map=farmland` (or woodland, industrial) another map, `?seed=` another battle. The other
 side is commanded by the computer: in defence each man first walks to a fire position of his own within 40 m of
 his squad's place (the spot that sees most of the ground the attack must cross, in cover, at least 3 m and if it can
@@ -31,11 +34,11 @@ and withdraws. On foot it needs most of 15 minutes to get in (see "Does an attac
 down; a side that breaks or has nobody left loses at once. **Save** keeps the battle in the browser; **Load**
 brings it back exactly. At the end the **after-action review** shows the result and why, both casualty lists
 (who, where wounded), a timeline (men falling, objectives changing hands, units breaking) and, on the
-battlefield, a **heat map** (dots where shots came from, crosses where men fell). The review has three tabs: the
-battle, **Medical** and **Conduct**; the last two say "not recorded here yet" until the end of the medical work
-(M10.8) fills them. Everything in the review comes from one **battle record**, folded from the battle's events as
+battlefield, a **heat map** (dots where shots came from, crosses where men fell). The review has four tabs: the
+battle, **Medical**, **Conduct** and **Logistics** (each described in its own chapter below). Everything in the
+review comes from one **battle record**, folded from the battle's events as
 they happen (`packages/sim/src/record.ts`); the batch report reads the same record, so the two cannot disagree.
-`?scenario=demo` opens the old one-squad sandbox.
+`?scenario=demo` opens the old one-squad sandbox (its enemy only wanders about).
 
 **When a decided battle ends (review 2026-11-24 problem 3, owner Q3).** A battle no longer runs on to the time limit
 once it is decided. A side whose standing men (able, not running, on the map) stay under a quarter of the men it has
@@ -45,8 +48,8 @@ delay in a withdrawal or the ambushed, loses nothing by it: the points decide). 
 **every objective**, none contested, after there has been fighting and then three minutes without a shot or a hit,
 has **the field**: after the same minute's notice the points decide, as at the time limit (a defender that has held
 them from the start also needs the attacker beaten down under half its men, so the lull before an attack does not end
-it). Renewed fire or an objective lost calls it off. **Claim victory** (an order, `claimVictory`; the AI never gives
-it) ends the battle at once when your side holds every objective uncontested (a battle without objectives: the enemy
+it). Renewed fire or an objective lost calls it off. **Claim victory** (a button in the top bar, greyed with its reason until it
+applies; an order, `claimVictory`, that the AI never gives) ends the battle at once when your side holds every objective uncontested (a battle without objectives: the enemy
 spent or gone), no enemy man stands within 250 m of one, none are still to come on either side, nobody has fired for
 a minute and you lead on points; a side that has held every objective from the start (the defender) also needs the
 enemy under half its men, objectives that count at a set time (the withdrawal) must have reached it, and an enemy whose
@@ -57,24 +60,29 @@ field the same way.
 **Mortars and smoke (M6.5; ranging since the "fire-support" step).** The attacker has two platoons. Each side can
 call mortar fire (the line under the top bar shows the rounds left; the attacker has more, and more smoke): pick
 **Fire support** (under Fire), hold or tap the target and choose **HE** or **Smoke** in the little box that opens
-there. The selected unit's leader calls it by radio. About a minute later (German 120 mm: 75 s, Russian 82 mm:
+there (the box has more since: see "Calling mortar fire" and "Mortars on the map, artillery and the fire call"
+below). The selected unit's leader calls it by radio. About a minute later (German 120 mm: 75 s, Russian 82 mm:
 60 s) a single **ranging round** lands — not on the point, but off it by the mortars' aiming error (tens of metres).
 If the caller or any man of his platoon can see where it fell (a hill, a house, thick woods or smoke in the way
 and nobody can), the next rounds come much closer (the error drops to a third); 20 s later a second ranging round,
 then the whole battery fires together (**fire for effect**: German 4 tubes, Russian 6 tubes; one volley lands
-within about three seconds, the next a few seconds later), scattered about the corrected point. Ranging rounds no
+within about three seconds, the next 10 to 12 seconds later), scattered about the corrected point. Ranging rounds no
 one saw do not bring the aim closer, so fire called blind may land well off. The radio says each step ("ranging
 round 70 m off, adjusting", "ranging round not observed", "fire for effect!"). The ranging rounds come from the
 same stock, on top of the rounds asked for (if the stock runs short, ranging rounds are given up first). A point
 the mortars have already ranged on is remembered: a new mission within 100 m of it fires for effect at once.
 High explosive bursts
 like a big grenade; smoke lays grey clouds for two minutes or more that nobody can see through (bullets still
-go through). The AI attacker calls high explosive and a smoke screen as its first squad nears its support line,
+go through). The AI attacker calls high explosive and a smoke screen when two thirds of its squads are about to reach the
+support line,
 goes in as they land and keeps both coming (high explosive every 45 s until its own men are close, smoke on the
 side it attacks from and on the other objective's defenders); the AI defender shells attackers it sees out in the
 open.
 
 ## How to play (M5)
+
+(The basics, as first built. The bar is shorter now and most orders can also be given by dragging: see "Ordering by
+dragging" and "The order bar, the unit card and the men" below.)
 
 Tap one of your men to select his unit. The bar at the bottom holds the orders:
 - **Move**: tap the map for each point of the route; the pace button sets the pace of the next leg (walk,
@@ -89,7 +97,8 @@ Tap one of your men to select his unit. The bar at the bottom holds the orders:
 - **Halt**, **cease fire**, the posture button.
 - **Rules**: the unit's standing rules — fire (at will / return fire / hold), open fire within (any range or
   400 / 200 / 100 m), on contact (go to ground / push on / fall back), ammunition (conserve / normal /
-  maximum) — and its state (fit, wounded, down; steady, pinned...).
+  maximum) — and its state (fit, wounded, down; steady, pinned...). Later steps added three rows: anti-tank
+  weapons, ammunition requests and prisoners.
 Pause (❚❚) any time: orders can be given while paused; they go out over the radio when time runs. Speeds 1x,
 2x, 4x.
 
@@ -122,13 +131,13 @@ plausible ranges, every rank and role a unit template mentions actually exists, 
 flagged "low confidence". Mistakes are reported with the file and the exact spot.
 
 **Soldiers are individuals.** Each soldier has a name (drawn from the faction's name lists), a rank, a role,
-skills drawn from the unit's quality level (conscript, regular, veteran), a load of counted items, and fields
-waiting for later milestones: fatigue, heart rate, stress, morale, wounds.
+skills drawn from the unit's quality level (conscript, regular, veteran), a load of counted items, and his own
+fatigue, heart rate, stress, morale and wounds (each has its chapter below).
 
 **Items are real.** A magazine is an item with a mass; the rounds in it are counted. A half-empty magazine is
-kept separately from full ones. Items sit in **containers** — a soldier's load, and later a vehicle, a crate or
-a depot. There is one way to move items from one container to another (`transferItems`), and it is used for
-everything: passing ammunition, cross-loading, medical kit.
+kept separately from full ones. Items sit in **containers** — a soldier's load, a vehicle's stowage, a crate on the
+ground, a stock behind the map. There is one way to move items from one container to another (`transferItems`), and
+it is used for everything: passing ammunition, cross-loading, medical kit.
 
 **Orders are the only way in.** Your taps, the computer opponent and a replay all do exactly one thing: create
 an **order** (a small record: when, from which side, to which unit, what to do). Nothing else from outside may
@@ -144,19 +153,21 @@ moving." vs "Gruppa 1: understood, moving out.") and later in other languages.
 
 ## The map
 
-A map is 2 × 2 km by default, cut into a grid of 4 × 4 m squares (cells).
+A map is cut into a grid of 4 × 4 m squares (cells). The generator's own default is 2 × 2 km (the benchmarks use
+it); a battle asks for the size its type needs: about 1.2 × 0.9 km for a platoon attack, up to 1.6 × 1.0 km for a
+mounted ambush, and 1.6 times that for a company (an attack: about 1.9 × 1.4 km).
 
 - **Height**: every corner of every cell has a height. Between corners the height is blended smoothly, so
   hills are gentle slopes, not steps.
 - **Ground and plants**: every cell has a ground type (grass, ploughed field, asphalt, yard, water ...) and
   optionally plants (crops, scrub, woodland, orchard ...). Each type comes from the terrain data files and says
-  how fast you can cross it on foot, on wheels or on tracks, how much it hides you, and later how much it
-  stops bullets.
+  how fast you can cross it on foot, on wheels or on tracks and how much it hides you.
 - **Things with exact shapes** are drawn as lines and outlines on top: walls, fences, hedges, embankments
   (each with height, thickness and material), buildings (outline, storeys, wall material and thickness,
   doors and windows), roads and water.
-- **Damage** (holes in walls, craters, shot-up trees) belongs to the battle, not to the map, so it is saved
-  with the battle. Nothing creates damage yet; shooting arrives in M2.
+- **Damage** (holes blown in walls, craters, dug fighting positions) belongs to the battle, not to the map, so it
+  is saved with the battle. Bursts make it (see "Grenades"); a campaign carries it on to the next battle on the same
+  ground.
 
 **Generated maps.** `generateMap` builds a map from a kind and a seed number. The same seed always gives the
 same map on every device, so a map never needs to be sent anywhere — the seed is enough. For a village it:
@@ -171,7 +182,8 @@ crosses a road (a road always cuts a gate through them), every group of roads re
 amounts of buildings, woods and fields are in a plausible range for its kind. The tests check 48 maps; the
 `npm run map -- --all --seeds 40` tool checks 160.
 
-**Drawing the map (M7.5b: the flat pixel look).** The ground is painted pixel by pixel in flat, muted colours
+**Drawing the map.** There are two looks. The default is the **photo map** (its own chapter below). The other is
+the **flat pixel look** of M7.5b (`?look=flat`), described here: the ground is painted pixel by pixel in flat, muted colours
 (the `appearance.json` palette): each 4 m square its own colour, its edges wobbled a little so fields do not look
 like a staircase, a thin darker line where one kind of ground meets another, furrows in ploughed fields and rows
 in crops, a light speckle. Trees and bushes are round pixel crowns with a dark rim, a lighter top-left and a hard
@@ -179,14 +191,8 @@ shadow; orchards stand in rows. Roads, streams, ponds, hedges, walls and fences 
 outline. There is no hill shading: the shape of the ground shows as contour lines (every 2.5 m, bold every 10 m),
 and only when zoomed out. The whole map is one picture at about 1 pixel per metre; close up, squares of 64 m are
 painted again at 4 pixels per metre as you look at them (one per frame, the last 48 kept). Buildings are two
-layers: the floor (boards, walls with door gaps and windows) under the men, and the roof above them (see "The
-screen" below). The look before M7.5b — described next — is kept behind `?look=classic` for a while.
-
-**Classic look.** The ground is painted once into one picture: colours blended between neighbouring cells
-so edges look natural, tree crowns in woods, rows of trees in orchards, light and shade on slopes (light from
-the north-west) and faint contour lines every 2.5 m (stronger every 10 m). Roads, water, hedges, walls and
-buildings (roof colour, ridge line and a shadow) are drawn on top. Moving or zooming the camera only moves
-the finished picture.
+layers: the floor (boards, walls with door gaps and windows) under the men, and the roof above them (see "Zoom
+levels, pixel soldiers and roofs" below). The first look of all (the "classic" one) was deleted after M8.
 
 ## Finding the way
 
@@ -430,7 +436,7 @@ the casualty follow on his trail, so the casualty is never more than a step and 
 the data's speed for a casualty of about 105 kg (a soldier in kit), a little faster for a lighter load and slower
 for a heavier one, and ground, slopes, stairs, tiredness and wounds slow a party as they slow any man. After a
 stretch (40 m for a drag, 80 m for a fireman's carry, 300 m for a litter) the party rests (30-60 s). **Carriers
-leave the fight:** they do not fire except in self-defence at an enemy within 30 m while the party is still, and
+leave the fight:** they do not fire except in self-defence at an enemy within 40 m (30 m until 2026-11-15) while the party is still or lies in cover, and
 their squad's orders and drills pass them by (an order to one of them alone takes him out of the party; the others
 carry on with a way for fewer men, or put the casualty down). **Fired on** (a carrier pinned or suppressed), the
 party takes the casualty into the nearest cover within 15 m hidden from the enemy, lies down there, and goes on
@@ -455,8 +461,8 @@ shock, otherwise he **sits**. **Places:** in a carrier every passenger seat take
 takes its wounded). An ambulance uses its own layouts instead: the Boxer takes 3 lying, or 7 sitting, or 2 lying and
 3 sitting; the BMM 4 lying inside and 2 on the hull, or 7 sitting and 2 on the hull (the two outside places only
 while there are seats for them: 7 men in all). Casualties there is no place for are left where they lie. A
-**dismount with the wounded** (the order's `wounded` flag; no player button for it yet: the Wounded tab of M10.5 has
-none, D3) first lets every able man out, then two of them carry each casualty out of the nearest door and lay him down
+**dismount with the wounded** (the order's `wounded` flag; there is no player button for it: the Wounded tab has
+none) first lets every able man out, then two of them carry each casualty out of the nearest door and lay him down
 close behind it. An ordinary dismount leaves the wounded aboard. The man box says "lifting a wounded comrade into
 the vehicle" or "carrying a wounded comrade out of the vehicle"; the batch report counts casualties into and out of
 vehicles per side. The **bench-medical** benchmark (a third of 270 men down from the start, carried to 30 vehicles)
@@ -464,7 +470,7 @@ must run at 8× real time or more.
 
 **The Verwundetennest and the platoon medic (M10.5).** Each platoon gathers its wounded at a **Verwundetennest**
 (the Bundeswehr's company point is the Verwundetensammelpunkt; the Russians' a casualty collection point), a rear
-point of kind "medical" (supply points in M11 will be the same kind of thing). It is set up the first time one of
+point of kind "medical" (the supply points and prisoner collection points of M11 are the same kind of thing). It is set up the first time one of
 the platoon's men needs taking back: 150 m behind the centre of the platoon's men (`core/medical.json` `nest`),
 away from the enemy they know (with nobody known, toward the nearest map edge), at the spot within 45 m that is
 hidden from that enemy for a man lying down, outside buildings, on ground a wheeled vehicle can reach from that
@@ -519,7 +525,7 @@ is an ordinary vehicle from then on. The Wounded tab shows each run (on its way 
 nest, there with so many aboard, gone back with so many); the batch report's "Ambulances" line counts calls,
 arrivals, men taken aboard and evacuated, the time from a call to the arrival and from the first wound to leaving the
 map. `npm run lab -- medevac` checks that an ambulance arrives after the delay plus the drive it would need alone.
-Off-map assets are a general mechanism: supply runs (M11) will use the same.
+Off-map assets are a general mechanism: the supply trucks, recovery vehicles and military police of M11 use the same.
 
 **Combat vehicles take wounded back (M10.6b).** A combat vehicle (a Puma, a BMP) that has stood still for a minute,
 was not hit in that time, whose crew knows no enemy within 200 m, with no fit men riding in it and whose squad is not
@@ -584,7 +590,7 @@ marker, and firing at him warns you at once that the order will be refused (revi
 orders no fire at an enemy any of its men spares. The Russian platoon's rifleman-medic wears no armband
 (he is a rifleman with medical training), so he is not protected; the German Sanitäter is, and so are the crews of
 both sides' ambulances (each man wears the armband; the ambulance medic carries a medic bag and gives care on foot,
-for example after his hull is stranded). Breaches come with the after-action review (M10.7b, M10.8). All numbers: `core/medical.json`
+for example after his hull is stranded). Breaches are recorded for the after-action review (next paragraphs). All numbers: `core/medical.json`
 `protection`, low confidence (game values; none are published); `npm run lab -- protection` prints them and checks
 them in the sim.
 
@@ -642,8 +648,8 @@ load at the charge it has left.
   while the light is below 0.5 (where they help). Batteries fitted at the start are part used (30-100 %, drawn
   from the battle's seed), spares are full.
 - **Changing it.** A man swaps a flat battery himself, from his own spares, in 10-20 s. In a lull he also swaps
-  one that is nearly empty (below 10 %) for a clearly fuller spare. Nobody hands batteries over yet: that is the
-  resupply part of M11.
+  one that is nearly empty (below 10 %) for a clearly fuller spare. Nobody hands batteries over, and no supply
+  run brings any: that is not built.
 - **When it is flat.** A squad whose radios are all flat is off the net: orders sent to it do not arrive
   ("no comms"), it shares what it sees only by voice (40 m), it calls no ambulance and observes for nobody's
   fire mission, and its radio messages stop (except the few the after-action review needs). A squad riding in a
@@ -654,7 +660,9 @@ load at the charge it has left.
   below about 85 % they drink 250 ml from the emptiest canteen when nobody is shooting at them. Short of water
   (more than about 2 % of body weight), they tire faster, recover more slowly and aim a little worse.
 - **What the numbers are.** Radio packs 6 h (German) and 8 h (Russian), goggles 40-50 h on one AA cell, thermal
-  sights 5-7 h on three AA cells, drone packs 75-77 Wh at 150 W (about half an hour), two litres of water a man:
+  sights 5-7 h on three AA cells, drone packs 75 Wh at 150 W (German: half an hour) and 77 Wh at 115 W
+  (Russian: 40 minutes), of which 15 % is kept as a reserve for the way home (so about 25 and 34 minutes of
+  flying), two litres of water a man:
   from public figures where they could be found (medium at most), game values otherwise (DECISIONS "M11.6").
 - **Checking it.** `npm run lab -- batteries` runs both platoons on a three-hour night patrol and shows the
   changes, the flat batteries, the drone flights and the water drunk, and checks that every watt-hour and every
@@ -679,18 +687,18 @@ the rounds he has already put in. A machine gunner never does this in battle: be
 in vehicles and their guns' ready belts, in crates on the ground, in the mortar sections' stocks. A test runs every
 scenario and checks that what the battle started with, minus what it ended with, is exactly what was fired, thrown
 or launched (read from the battle's events only). It found no leak. Moving rounds from one item into another (a
-bandolier into a magazine) goes through one function, `moveCharge`, that keeps the total exact; fuel (litres) and
-batteries (watt-hours) will use the same one.
+bandolier into a magazine) goes through one function, `moveCharge`, that keeps the total exact; fuel (litres) goes
+through the same one since M11.5. Batteries keep their own book (see "Batteries and water").
 
 **The long hold (`hold-resupply`, in the app `?scenario=hold`).** A German platoon on foot holds the village centre
 for an hour against three Russian platoons that come in waves from the east, after 10, 25 and 40 minutes (until
-balance pass 3: at the start, after 15 and after 30) (the attacker has a third of the platoon battle's mortar rounds, all from the start: with more, the first wave shelled the defence apart). A wave is not on the map before its time (it does not exist in the
+balance pass 3: at the start, after 15 and after 30) (the attacker has a sixth of the platoon battle's mortar rounds, all from the start: with more, the first wave shelled the defence apart). A wave is not on the map before its time (it does not exist in the
 battle yet, so it costs nothing and nobody can see it); the side is not beaten while a wave is still to come. Each
 wave has its own computer commander, who plans its attack from where it comes in. The defenders have a supply point
 150 m behind the village: per squad one can of loose rounds for each kind of rifle and machine-gun round it fires. The defenders start with one
 loaded magazine or belt per stack and (since balance pass 4) a quarter of their usual loose rounds, so without the
 chain they can refill a little from their own pockets but not for long.
-In this step nobody fetches from it yet (the next steps bring bearers, vehicle runs and deliveries); `--no-resupply`
+How it is used is in the next chapters (bearers, vehicle runs, deliveries); `--no-resupply`
 (headless and batch) switches every resupply off for comparisons (until balance pass 3 it also switched off a man
 refilling from his own loose rounds; that is `--no-refill` now). `hold-resupply-ru` swaps the
 sides.
@@ -730,7 +738,7 @@ takes them, and then goes back to his place. A wounded man who can still use his
 
 **No ammunition at the red cross.** The Verwundetennest holds none (owner): a treated casualty lying there hands his
 to the nearest man of his platoon within 30 m who does not wear the red cross; if nobody is there, it is left in a
-pile 30 m from the nest, towards the platoon (the next step makes such piles into caches the men can use).
+pile 30 m from the nest, towards the platoon (such a pile is a cache the men can use: next chapter).
 
 **Taking enemy kit (only on the player's order).** "Take enemy kit" appears on the order bar (on a phone under "⋯")
 when the selected squad or man knows of a dead or wounded enemy, or one who has given up, within 150 m. The nearest man
@@ -760,8 +768,8 @@ they are there, not how full.
 platoon's nest, and the nest at least 50 m from the supply point (an order that would put one within 50 m of the other
 is refused on the radio). Nothing with ammunition in it is ever put within 15 m of any nest. In the hold battle the
 crates behind the village are the defending platoon's supply point from the start; otherwise a platoon gets one where
-the player puts it ("Supply point" in the Move tray: tap the map; or drag the marker), and the deliveries of the next
-steps will site one automatically like the nest (behind the platoon, out of the enemy's sight). An empty automatic one
+the player puts it ("Supply point" in the Move tray: tap the map; or drag the marker), or where a delivery
+sites one automatically like the nest (behind the platoon, out of the enemy's sight; see "Resupply by vehicle"). An empty automatic one
 moves when the enemy comes near or the platoon has moved on; one with supplies in it stays where it is.
 
 **Resupply (player's order).** "Resupply" appears on the order bar (on a phone under "⋯") when an own cache with
@@ -770,7 +778,7 @@ standard load — every magazine and belt he carries full, his bandolier or pack
 where he stood. Filling magazines at the crate takes time (0.4 s a round with stripper clips and a loader; loose clips
 into a bandolier much less), so an empty man spends a minute or so there. The squad refuses on the radio when no cache
 is within reach, when nothing there fits its weapons, when it is already full, or while it is under fire. The computer
-commander does not use this order yet (the squads' own requests come with the next steps).
+commander gives the same order to its short men since M11.8 (see "The commander's logistics").
 
 **Caches are targets (owner).** A high-explosive burst near a crate damages it and may set it off: within 5 m times the
 cube root of the filling in kilograms, more likely the nearer and the bigger the round (a 120 mm round bursting on a
@@ -940,14 +948,17 @@ among rings of men and prints who was hurt at which distance.
 
 ## The squads
 
-The game starts with two real squads of six: German Panzergrenadiers dismounted from a Puma (leader, machine
+The basic squads are two real squads of six: German Panzergrenadiers dismounted from a Puma (leader, machine
 gunner with the MG5, Panzerfaust man, marksman with the G28, a man with the AG36 grenade launcher, a rifleman)
 and a Russian motor-rifle squad from a BMP (leader, PKP machine gunner, RPG grenadier and his assistant, two
 riflemen with GP-25 launchers). Since M10.1 the German rifleman is the squad's first responder
 (Einsatzersthelfer B) and the first Russian squad's second GP-25 man is the platoon's rifleman-medic. Who is in a squad, with which weapon and which load, is a data file. Every man
 carries listed items — weapon, magazines or belts, grenades, helmet, vest, water, rations, first-aid kit — and
 their weight slows and tires him. A machine gun fires bursts of five from a belt with a tracer every fifth
-round; the marksman's telescopic sight makes him more accurate at long range.
+round; the marksman's telescopic sight makes him more accurate at long range. Three of these squads, a small
+headquarters and their carriers make a platoon (Germany: platoon leader, radio operator and medic, four Pumas;
+Russia: the platoon commander, three BMP-2s); the wheeled platoons, the tanks and the support teams have their own
+paragraphs under "Vehicles" and "Tanks and support weapons".
 
 ## Seeing
 
@@ -1123,12 +1134,16 @@ unit on foot breaks in one of four ways (review step 6 and its verification fixe
   fast the lower the unit's mean morale is (at the plain rate with the mean at 60 %, twice as fast at 22 % or below).
   The count starts again whenever fewer than half are panicked, for example because the leader rallied a man.
 - **Morale on the floor.** Its mean morale below 22 % for 20 s.
-- **Sudden heavy loss.** Half its men lost inside one minute and half the rest panicked: it breaks at once.
+- **Sudden heavy loss.** Half its men lost inside one minute and half the rest panicked: it breaks at once. This is
+  a rule for squads and teams: a unit remembers only its latest 8 losses (`shock.recentMax`), so it can only apply
+  to a unit of up to 16 men. A platoon does not break this way.
 - **Its squads have gone.** Half its squads broken, at least half of its other men shaken (panicked, or their morale
-  below 60 %), and that for a minute. A squad still in good order fights on, and its platoon with it; a vehicle
+  below 60 %), and that for a time. The time is 60 s (`brokenSquadForS`) multiplied by the factors below: 90 s with
+  the unit's leader still in hand. A squad still in good order fights on, and its platoon with it; a vehicle
   crew, in its vehicle or bailed out, is no squad for this count.
 
-Three things make the first two take longer, each multiplying the time: **nobody lost yet** (four times: fire alone
+Three things make every one of the timed rules (lasting panic, morale on the floor, squads gone) take longer, each
+multiplying the time: **nobody lost yet** (four times: fire alone
 holds men down, it seldom makes a whole squad run), **the leader still in hand** (able, neither panicked nor routed:
 one and a half times) and **a held building** (at least half its men indoors: three times). So an unhurt squad in the
 open with its leader steady needs two and a quarter to four and a half minutes of unbroken panic, a squad with two of six men down
@@ -1283,7 +1298,8 @@ enemy) does this, and any unit of the same platoon on the move within 25 m of it
 goes on (a move given to the whole platoon still stops it all). **Moving under fire.** A man on a walk or sneak leg
 who comes under fire (suppressed at least 0.1) runs the rest of his way, and walks again only after
 10 s without fire: nobody walks on into fire. This is his own reaction, so it applies to your orders too. **Assault** (order, with a point):
-the unit splits into two halves (its two teams, else every other man). One half runs 30 m toward the point and
+the unit splits into two halves (its two teams, else every other man). One half runs 16 m toward the point (the
+bound length in each faction's doctrine, `boundM`) and
 goes down while the other covers it with fire; then they swap, until the last 25 m, which they rush together,
 spreading round the point and facing on ("on the objective"). **Covering fire:** each covering man takes an enemy
 he knows within 60 m of the point that he can hit from lying, kneeling or standing with no comrade in his line
@@ -1299,12 +1315,13 @@ the other half goes. If the runners are pinned the turn passes after
 40 s; a runner who is pinned on the way stays down and the others go on without waiting for him; when every man
 is pinned the squad waits. **Withdraw**
 (order, with a rally point): the same backwards, the halt firing toward the enemy it knows;
-the last 30 m together ("back at the rally point"); a unit of three able men or fewer goes back in one rush, all
-together (with only two men, bounding left one lying alone to cover the other and took minutes). **Breaking.** When half a unit's able men have panicked, the
-unit breaks ("falling back!"): every man runs about 150 m away from the enemy they know, does not fire and does
+the last bound (16 m) together ("back at the rally point"); a unit of three able men or fewer goes back in one rush, all
+together (with only two men, bounding left one lying alone to cover the other and took minutes). **Breaking.** When a unit breaks (the four ways are listed under "Morale" above; half its men panicking is no
+longer enough by itself, it has to last), it says "falling back!": every man runs about 150 m away from the enemy
+they know, does not fire and does
 not take orders ("unable"). Once they are there and nothing has been fired at them for 30 s they rally
 ("rallied"), still shaken (their shock cut to 60 %). Since the morale rework (2026-11-15) this holds for squads too,
-not only for the whole platoon (see "Morale" above).
+not only for the whole platoon.
 
 **The contact drill (review 2026-11-24).** Coming under fire on the move now starts an immediate-action drill for
 every squad on foot, also one told to "push on" (only vehicle crews and missile or grenade-launcher teams on their way
@@ -1314,7 +1331,7 @@ who is firing, else the direction the rounds came from. The radio calls the bear
 95, returning fire."). A man with no line of fire (a wall, a bank, a comrade in the way) dashes a few metres aside once.
 Every man returns fire: aimed at an enemy he sees, otherwise at the area where the shooters are believed to be, one shot
 every 4 s (a machine gun a burst every 5 s), each at a different point in a circle the size of the guess (at most 30 m).
-After about 15 s, and every 10 s after, the squad leader decides. He assaults an enemy known to be within 50 m. He breaks
+After about 15 s (5 s when the fire comes from within 50 m: a near ambush), and every 10 s after, the squad leader decides. He assaults an enemy known to be within 50 m. He breaks
 contact, falling back 100 m under smoke, when a third of his men are down or most of them stay pinned. Under "push on"
 he goes on to where the squad was going once the fire has slackened. Otherwise he holds and fights until it goes quiet
 or an order comes. Any order ends the drill: the player or the AI commander takes the decision for him. The values are
@@ -1448,8 +1465,11 @@ both sides; the numbers are in `core/prisoners.json` (game values; the research 
   and never sends a guard away (it gives no orders to men on prisoner duty).
 
 ## Vehicles and riding in them (M7)
-A **vehicle** (so far the German Puma and the Russian BMP-2) is a thing on the map with a fuel tank and stowed
-ammunition, crewed by a small unit of its own: commander, gunner, driver. It drives by a physical model (engine
+A **vehicle** is a thing on the map with a fuel tank and stowed
+ammunition, crewed by a small unit of its own: commander, gunner, driver. This chapter was written for the first
+two, the German Puma and the Russian BMP-2, and most of its examples are theirs. The same rules now carry the
+wheeled carriers (GTK Boxer, BTR-82A), the tanks (Leopard 2A7V, T-90M, T-72B3M), the ambulances, recovery vehicles,
+supply trucks and military police cars: each is a data file, none has code of its own. It drives by a physical model (engine
 power, the two tracks, gears, ground and rain), finds its way on a map of where a hull fits, flattens fences and
 hedges, drives round walls and houses, waits for its own men and runs over the enemy's. Without an able driver
 it does not move; if the driver falls, the commander moves into his seat after about 20 seconds (the dead or
@@ -1458,8 +1478,8 @@ wounded man stays aboard). The vehicles shoot (below) and can be knocked out (ar
 **Riding.** Men in a vehicle stay soldiers sitting in seats: they move with it, see nothing outside, cannot fire
 or be shot at, and never give up while aboard; they still count for holding an objective. A squad told to
 **Mount** runs to the back of its own vehicle and climbs in one man at a time through each door, after the ramp
-opens; the vehicle waits meanwhile. A wounded man lying within a few metres of the ramp is carried in by two
-comrades; men lying farther off stay where they are (the medics come in a later milestone). **Dismount**: the
+opens; the vehicle waits meanwhile. Its wounded who cannot walk are carried to the ramp and lifted in (from up to
+150 m away; see "Into and out of vehicles" under "Care of the wounded"). **Dismount**: the
 vehicle stops, the ramp opens and the men get out one at a time, landing a few metres behind it, crouching. Give
 a squad aboard any other order (move, assault, fire ...) and it gets out first, then does it. A man who runs out
 of magazines walks over to a stopped vehicle of his side nearby and takes three from its stowage.
@@ -1555,12 +1575,13 @@ about two times in three and the Russian attack in BMP-2s with two T-72B3M a lit
 after balance pass 6: Germany won 22). The differences are
 the real vehicles': the Puma's 30 mm armour-piercing round goes through a BMP-2 from any side, its air-burst round and
 fire control hit men out to a kilometre, and its thermal sight finds men the BMP-2's gunner cannot see; the BMP-2's
-Konkurs missile and the Russian tanks are what kill Pumas. In the campaign this shows more strongly than in one
+Konkurs missile and the Russian tanks are what kill Pumas; the Puma's own missile (MELLS, below) reaches 4 km and
+strikes from above. In the campaign this shows more strongly than in one
 battle: the Russians, as the player, lose their operations, because even the smallest German force the campaign
 sends (half a Puma platoon) usually stops a motor rifle company.
 
-**Guns (M7.3).** Each vehicle has a turret with a 30 mm cannon (armour-piercing and high-explosive rounds on two
-ready belts) and a machine gun beside it. Every round is counted: off the ready belt as it is fired, and when a
+**Guns (M7.3).** The Puma and the BMP-2 each have a turret with a 30 mm cannon (armour-piercing and high-explosive
+rounds on two ready belts) and a machine gun beside it; each also has a guided missile launcher on the turret (below). Every round is counted: off the ready belt as it is fired, and when a
 belt runs low and the vehicle is standing still, the crew refills it from the rounds stowed in the hull (about
 90 seconds; both vehicles can, by the owner's choice). The turret turns at its real speed toward the target; a
 stabilised turret keeps pointing at it while the hull turns. The gun fires only when it is laid, the line from
@@ -1655,7 +1676,19 @@ piercing round cannot get through the face the enemy shows (a Puma's front) — 
 button with a BMP-2 selected fires the missile (or armour-piercing if none is ready). `npm run lab -- missile`
 prints the hit table (a regular gunner at a halted Puma on open ground: practically every missile hits and gets
 through at 1 and 2 km, nine in ten at 3 km; with the Puma's smoke screen at 3 km it is lost). This is a simple
-model; guided weapons in full (other guidance types, sensors, countermeasures) come with M9.
+model. Since M9.3 the same missile code also flies the Puma's MELLS (next paragraph), the Metis-M of the Russian
+missile team and the tanks' gun-launched missile (see "Tanks and support weapons"); attack drones, jamming and active protection are not built
+(planned for M14).
+
+**Guided missile on the Puma (MELLS, M9.3a, 2026-11-14).** The Puma carries the MELLS launcher on its turret with
+the Spike LR missile: two on the launcher and two more stowed (each a counted item). It reaches from 200 m to 4 km.
+Unlike the Konkurs it finds its own way after the launch ("fire and forget"): the gunner is free at once and the
+cannon fires on, but the launcher sends no second missile until the first has ended. It climbs about 80 m and dives
+on the target's roof. Smoke can blind its seeker; then it flies on to the last point it saw the target at (owner's
+choice). Putting a new missile on the launcher is done from outside: a crewman climbs onto the roof while the Puma
+stands still, exposed like a man on foot, and needs 90 s for each missile (owner's choice). The Puma also has a
+laser warning receiver: when a missile that rides a laser beam is fired at it (the Russian tanks' gun-launched
+missile), the crew knows at once, even if nobody saw the launch, and can fire its smoke screen. The stowed count, the reload time and the warning receiver are low-confidence values.
 
 **Panzerfaust and RPG (M7.4a).** The German anti-tank man carries a Panzerfaust 3 (the firing unit and one round
 — the round is a tube he throws away after the shot), the Russian one an RPG-7 with two PG-7VL rockets (his
@@ -1786,8 +1819,9 @@ could not reach is not picked again from where it stands). A vehicle that is bus
 main-gun rounds, hit and reversing, re-arming or refuelling, or still carrying men stays where it is (game values in `core/behaviour.json` `mounting.overwatchBound`; without them the vehicles stay).
 
 **Wheeled carriers (M7.6c).** Each army also has a wheeled platoon: the German **Jägerzug** in four **GTK Boxer**
-(eight-wheeled; a crew of two, the commander working the remote weapon station on the roof — a 12.7 mm heavy
-machine gun with a thermal sight and laser rangefinder — and eight men in the back: a Jägergruppe of eight with an
+(eight-wheeled; a crew of two, the commander working the remote weapon station on the roof, with a thermal sight
+and laser rangefinder. The station carries one weapon: a 12.7 mm heavy machine gun on the second Boxer and the
+headquarters' Boxer, a 40 mm automatic grenade launcher (the GMW) on the first and third, since M7.6d. Eight men ride in the back: a Jägergruppe of eight with an
 MG5 team, a Panzerfaust, a marksman and an Einsatzersthelfer; the Zugtrupp rides in the fourth) and the Russian
 **BTR platoon** in three **BTR-82A** (crew of three, a 30 mm 2A72 and a machine gun in a small turret, seven men in
 the back who get out through cramped side doors; the platoon commander rides in the first). Which platoon a battle
@@ -1795,6 +1829,145 @@ uses is chosen by the class of its carriers, never by vehicle name: `&vehicles=w
 default, or one each, `&vehicles=wheeled,tracked`). A wheeled carrier is faster on roads, turns in a circle rather
 than on the spot, and keeps to ground wheels can cross (no woods). The Boxer's hull stops heavy machine-gun fire;
 the BTR's front stops 12.7 mm but its sides do not; every cannon round and rocket goes through both.
+
+## Tanks and support weapons (M7.6a-d, M9.3)
+
+**Tanks.** Three main battle tanks are in the data: the German **Leopard 2A7V** (a crew of four with a loader;
+120 mm gun with an armour-piercing round and the DM11 high-explosive round, whose fuze can be set to burst in the
+air) and the Russian **T-90M** and **T-72B3M** (a crew of three and an autoloader; 125 mm gun, also firing the
+Refleks-M guided missile through the barrel, out to 5 km). The Russian tanks carry reactive armour as counted tiles:
+a tile that has gone off is spent and protects no more (the armour lab shows both states). A tank section is two tanks (a
+German Halbzug, a Russian tank group). In a quick battle the Tanks row of the menu chooses: "Standard" gives the
+tracked mounted battle the sections its balance was measured with (Germany attacking: two T-90M with the Russian
+defence; Russia attacking: two T-72B3M with the attack), "Both sides" a section each, "None" none
+(`?tanks=1|attacker|defender|0`). A company always brings its section.
+
+**How the computer uses tanks** (`ai/src/tanks.ts`; one drill for both sides). Tanks do not ride with the platoon:
+they go from one **hull-down post** to the next (only the turret showing), first about 550 m from the objective,
+then about 350 m, and support the infantry by fire from there. A tank moves to another post after three main-gun
+rounds from one spot, after a hit that did not get through, or when enemy men come within 300 m. It keeps 200 m
+from houses and woods the enemy may still hold. It pulls back once, about 250 m, when its gun is out of rounds or
+wrecked, or its front tiles are down to a quarter, and enemy men are known within 500 m or a missile launch was seen. The carriers wait for the tanks to reach their first
+posts (at most three minutes). In defence the tanks stand behind the position and fire out to 1,500 m. A man or a
+gunner aims at the part of a vehicle he can see, so a hull-down tank can be hit in the turret.
+
+**The missile team (M9.3).** The Russian side of a mounted battle brings a **Metis-M** team of three (commander,
+operator, loader; `?missiles=0` leaves it out). The launcher is a post: 15 s to set up, 8 s to pack. Its missile is
+steered by wire like the BMP-2's Konkurs, from 80 m out to 2 km, and nobody may stand within 20 m behind the tube.
+The computer walks the team to a post from which it can see where enemy vehicles stand, and on to the next
+post when it has launched nothing for a minute and a half. Germany has no such team in the data yet.
+
+**Automatic grenade launchers (M7.6d).** The Russian **AGS-30** team (two men, 30 mm grenades, used out to 1,200 m)
+and the German **GMW** team (three men, 40 mm, out to 1,500 m) set their weapon up on a tripod (about 40 s) and fire
+bursts of grenades at groups of enemy men they see or are told of, on their own unless their fire rule is "hold",
+or at a point you order. The computer posts such a team 300-700 m from the enemy
+and moves it when it has fired nothing for two minutes. The same GMW sits on two of the Jägerzug's Boxers.
+
+**The Russian assault group (M7.6d).** A platoon-sized group on foot, as used in attacks on villages: a commander
+and a drone operator, two assault teams of three (leader, RPG-7 gunner, a man with the **RPO-A** — a one-shot
+rocket with a fuel-air warhead whose blast is 1.6 times as strong inside a room as in the open), a fire team (machine gunner,
+his assistant, a marksman) and a reserve pair. The menu's "Assault group" battle sends it, with an AGS-30 team,
+against a defended village (`?assault=1`).
+
+**Labs.** `npm run lab -- armour`, `gunnery`, `antitank`, `drive` and `missile` have tank rows; `missile-team`,
+`agl` and `house rocket` measure the teams and the RPO-A.
+
+## Mortars on the map, artillery and the fire call (M8)
+
+The mortars described at the top stand behind the map. Three things were added around them.
+
+**The call has steps (M8.2).** A fire call takes the radio call (15 s), the battery's work (computing and laying)
+and the rounds' flight; together these are the delay given at the top. How far the first round lands from the point
+depends on **how the caller fixed the point**: judged by eye or from the map it is off by 5 m plus 7 % of his
+distance to it; with a laser rangefinder (a vehicle's sight) by 2 m plus half a percent; from his platoon's drone
+over the point by 4 m plus 2 % of the drone's distance; from a reconnaissance drone above the battle (`?air=blue`)
+by 10 m. The best means he has is used, and the radio says which. Whoever sees a ranging round fall corrects it: the
+caller, the men of his platoon, a crewman through his sight, or the drone. A good observer leaves less error than
+a poor one. The radio calls "shot" as the round leaves and "splash" five seconds before it lands. In generated
+battles the defender's mortars have three **planned targets** in front of the objectives: a call there needs no
+ranging.
+
+**Mortars on the map (M8.3, `?mortars=1`).** Instead of the rounds from behind the map, a side has a mortar section
+of two tubes on the map (German 120 mm with a crew of four; Russian 82 mm, crew of four). A tube is an item its
+crew carries, with its bombs counted in their loads. Setting up takes one to two minutes, packing up half as long;
+with fewer men at the tube it fires more slowly, and below two able men not at all. A firing mortar is loud (heard
+at 3-4 km) and its crew can be seen, shot at and shelled like anyone. The trucks that would carry the tubes are not
+modelled: a section starts in position.
+
+**Artillery (M8.4, `?artillery=1`).** A battery of 155 mm (German, four guns) or 152 mm (Russian, six guns) behind
+the map: the first round after about two and a half to three minutes, ranging rounds 45 s apart, and a much larger
+burst than a mortar bomb. Its high explosive can be fused to burst 8 m above the ground (**Airburst** in the box),
+which is worse for men lying in the open. Mortars and artillery also fire **illuminating rounds** (see "Night").
+The computer's commander calls artillery instead of mortars for high explosive when it has rounds and none of its
+own men is within the guns' danger-close distance (600 m) plus 50 m; on the small platoon maps that is rarely the case.
+After every third mission the battery moves and takes no calls for ten minutes (a simple stand-in for the enemy's
+fire on the guns).
+
+**Smoke that drifts (M8.1).** A smoke cloud has a height and a shape: it grows for 10 s, is carried by the wind
+(when the battle has wind) into a plume up to 200 m long, and thins out over its last 20 s. Only the part of a sight
+line below the top of the cloud is blocked, so a man upstairs or a drone may see over thin smoke. A smoke mission
+can be laid **along a line** (the Screen above); the computer's attacker lays its screens that way, 50 m to either
+side, upwind so the smoke drifts onto the line.
+
+**Hand smoke (D1).** Every man of the rifle squads and platoon headquarters carries one smoke grenade. "Smoke
+grenade" in the Fire tray has one man throw it at the point tapped (a cloud of about 10 m radius for a minute or
+so). Squads throw smoke on their own when they withdraw, and when they have to move under fire.
+
+**Labs.** `npm run lab -- indirect` (the fire call and the correction), `artillery`, `smoke`.
+
+## Night, sights and flares (M9.1, M9.2, M9.6)
+
+**Light.** A battle with a time of day (`?time=23:00&moon=0.5`; the menu's Dawn, Dusk and Night) takes its light
+from the clock: full daylight from 07:00 to 17:00, twilight until 19:15 and from 04:45, dark in between. A full moon
+gives a little light (0.12 of daylight); it is never darker than 0.05. A battle without a time of day runs in full
+daylight, as every recorded test battle does. The map, the roofs and the men are darkened on screen to match; fires,
+muzzle flashes and flares are lit.
+
+**What men see with.** The eye sees less the darker it is. **Night-vision goggles** (every man of the rifle squads and platoon headquarters has
+them; vehicle crews have their sights instead) let a man see as at half light, but only
+within 20 degrees of where he looks. A **thermal sight** (on a rifle: the marksman of each German squad and the
+Russian platoon commander; and the sights of the Puma, the Boxers and the tanks, but not the BMP-2 or the BTR-82A) sees heat instead of light: a man shows the same
+by day and night, a
+vehicle that has driven in the last ten minutes shows more, a firing or burning one far more; leaves and grass hide
+heat less well than they hide shapes, and ordinary smoke cuts a thermal sight to half. A rifle's thermal sight
+covers only 12 degrees. A muzzle flash lights the firer at night, and tracers show.
+
+**Flares.** An illuminating round hangs under its parachute (a mortar's for 45-60 s, an artillery shell's for two
+minutes) and lights the ground below it, at most to 0.6 of daylight; every eye and sight benefits, the enemy's too.
+
+**The computer at night** (light below 0.3). The defender fires flares over enemy men it has seen close to its
+objectives, at most every 90 s; the attacker lights the ground 150 m beyond the objective as it closes. The attacker
+sneaks a longer last stretch (125 m instead of 50) and sets its fire line closer (about 230 m instead of 330); the
+defender opens fire at 200 m instead of 300. A man whose unit has not been fired on opens fire on his own only within
+150 m with a rifle (250 m with a magnifying sight, 300 m with a machine gun): his flash would give him away.
+
+**Labs.** `npm run lab -- night`, `thermal`.
+
+## Drones (M9.4, M9.5)
+
+**The platoon's quadcopter.** Each platoon has one small reconnaissance drone with three batteries, carried by the
+German platoon's radio operator and by the Russian platoon commander himself. Launching takes about a minute (German)
+or 45 s (Russian); it then flies where it is sent at 80-100 m height and 10-12 m/s, for about 25 minutes
+(German) or 34 minutes (Russian) per battery before it turns for home (15 % of each battery is kept as a reserve), and must stay within its control range (1 km German, 3 km Russian). Its day camera sees men out to
+about 700 m and its thermal camera to 500 m. What it sees
+reaches the platoon over the radio with the usual delay, as contacts like any report. How to fly it is under "The
+platoon, its HQ and its drone".
+
+**Against drones.** Men look up now and then; a drone is small and seen to about 800 m at best, sooner when it is
+heard (within 100-120 m). The radio calls "enemy drone overhead". A man with no enemy on the ground to shoot at fires
+at a drone within 200 m; hits are rare (in the drone lab of 2026-11-14 one rifleman brought down a drone 100 m
+away three times in ten within three minutes). Men not in a fight **hide** from a drone they see within 300 m: halted, they lie down
+under trees or indoors, or run to the nearest trees within 40 m, and come back half a minute after it has gone; on
+the move they only freeze when it is nearly overhead (120 m).
+
+**The computer's drones.** Every minute each platoon's drone is sent over the enemy its men know of (or over the
+objective), but 220 m short of it and 120 m up, out of rifle reach.
+
+**A reconnaissance drone above the battle** (`?air=blue` or `blue,red`) is a rule, not a thing on the map: the side's
+fire calls are fixed and corrected "from the air". There is nothing yet to jam or shoot it; attack drones, loitering
+munitions and electronic warfare are planned for M14.
+
+**Lab.** `npm run lab -- drone`.
 
 ## The screen: order bar, unit list, labels (M7.5a)
 The battle opens with **nothing selected**. The **order bar** is always there; until you pick a unit its buttons
@@ -1855,7 +2028,7 @@ behind **⋯**. Under it one short line: each objective with a small square in t
 (grey: nobody; "(!)" while contested), the time left and your mortar rounds (HE/smoke). Zoomed far out every vehicle becomes a small symbol (vehicles close together are stacked: "Puma 1 ×4
 +18" = four vehicles, 18 men riding); a platoon's infantry symbol appears only for the men on foot.
 
-**Looks are data too.** Each side's uniform tones and vehicle paint, and the colours of the flat map to come, are in
+**Looks are data too.** Each side's uniform tones and vehicle paint, and the colours of the flat map, are in
 `appearance.json` files. They are kept apart from everything the battle is computed from, so changing a colour can
 never change the outcome of a battle or a saved game.
 
@@ -1951,7 +2124,7 @@ Ideas taken from Firefight (only the ideas: the drawings, words and colours are 
   hard), lying with a red cross (out of the fight), lying grey with a cross (killed), hands up with a white flag
   (surrendered), behind bars (prisoner), and a dashed outline with a question mark (missing). Hover or long-press
   shows the words; screen readers read them too. Only your own men are listed, so nothing about the enemy shows.
-  The picture leaves a corner free for the medics' triage tag, which comes later.
+  The picture leaves a corner free for the medics' triage tag (see "Triage" under "Care of the wounded").
 
 ## Reading the map, following units, the keyboard (the "map-feel" step, owner choices 2026-11-13)
 Ideas taken from Firefight (only the ideas: the drawings, words and colours are our own). Nothing about the battle
@@ -1996,7 +2169,11 @@ An idea taken from Firefight (only the idea: the drawings, words and colours are
   broken line from the unit's leader marks the point; slide your finger (or the mouse) to adjust it, and let go. A
   quick tap or click works too. A small box opens beside the point with **HE** and **Smoke** and how many rounds of
   each are left. Pick one and the call goes out (4 high explosive or 2 smoke, plus the ranging rounds); the × , Esc
-  or waiting eight seconds closes the box without calling anything. Like the other one-tap orders, the bar then
+  or waiting eight seconds closes the box without calling anything. Since M8.6 the box has one row for each kind of
+  support your side has (the mortars behind the map, your own mortars on the map, artillery), each also with
+  **Airburst** where the guns have the fuze and **Flare** (one illuminating round; greyed "night only" by day), and
+  about how long until the rounds land. A point too close to your own men is marked DANGER CLOSE in red. Hold and
+  drag 30 m or more and the box offers a smoke **Screen** along that line instead (6 rounds). Like the other one-tap orders, the bar then
   goes back to Move (double-tap Fire support to keep it on).
 - **Watching it walk in.** The mission's broken amber line runs from the caller to a ring on the point. Each ranging
   round leaves a cross where it fell (amber if someone saw it fall, pale if no one did), joined by a short dotted
@@ -2028,7 +2205,8 @@ An idea taken from Firefight (only the idea: the drawings, words and colours are
   either the touch or the mouse rows; long lists fade at the bottom to show they scroll.
 
 ## Zoom levels, pixel soldiers and roofs (M7.5b)
-The battle opens zoomed in on your first squad (or the vehicle it rides in). How things are drawn depends on the
+The battle opens showing your whole force and the objectives (see "What you see when the battle opens" below; until
+review step 5 it opened zoomed in on your first squad). How things are drawn depends on the
 zoom:
 - **Close** (16 pixels per metre or more): every roof is lifted off, so you look into the buildings; soldiers at
   their true size.
@@ -2061,7 +2239,8 @@ windows. Enemy men never lift a roof.
 ## The photo map (plan "photo", 2026-11-14)
 The map is drawn like a soft, low-resolution aerial photograph of countryside (the owner's wish: the feel of
 Firefight's battlefields, but every pixel our own, generated in code from the map; no reference images). It is the
-default look; `?look=flat` (or `pixel`) gives the M7.5b flat pixel map and `?look=classic` the look before it. The
+default look; `?look=flat` (or `pixel`) gives the M7.5b flat pixel map (the classic look before it was deleted
+after M8; a remembered "classic" falls back to the photo map). The
 choice is remembered in the browser (`tcs.ui.look`); a URL parameter wins. Only the picture changes: the battle,
 the map data and the replays are exactly the same in every look.
 
@@ -2091,7 +2270,7 @@ gabled or flat, lit by the sun) and still fade when your men are near or you zoo
 brighter or darker (larger swings read like camouflage), cover classes in a fixed order of brightness (water, woods,
 hedges, scrub and orchards, plough, grass, crops, tracks, walls), minimum widths on screen for roads, streams,
 hedges and walls. Bright blue, red, yellow, white and cyan are left for units and overlays. On this busier picture
-the units get a little help (photo look only, so the flat and classic looks stay exactly as they were):
+the units get a little help (photo look only, so the flat look stays exactly as it was):
 - each man at the figure and close zooms has a soft contact shadow under him and a dark rim outside his side's
   outline; at the dots zoom a dot has a dark rim and a lighter core;
 - each hull casts a soft shadow down-sun; a wreck and a shell crater leave a ragged scorch mark on the ground;
@@ -2213,7 +2392,68 @@ the last round passes him, when the place is older than 20 s, or as soon as he s
 at night too (the muzzle flashes give the shooter away). Every side does this. Two men given the same spot no longer
 hold each other's fire.
 
+## Battle types, sizes and dug-in positions (M12.0b, M11)
+
+**Five battle types** (`?kind=`; the menu's "Battle type"). Each side's computer commander gets a plan that fits
+its part.
+- **Attack**: as described at the top. Two platoons attack one that holds two objectives.
+- **Counter-attack** (`defence-counterattack`): the same, but the defender has a reserve platoon that comes onto the
+  map at its own edge after 40 % of the time and counter-attacks under a commander of its own.
+- **Meeting**: a platoon each. Two objectives in the middle belong to nobody; both sides attack them from their
+  edges.
+- **Ambush**: a platoon each. One side moves along the middle of the map to an **exit** at the far edge; the other
+  lies in wait beside the route with a laid ambush at 220 m (it holds its fire until the enemy is that close, or it
+  is fired on). There are no objectives: men and vehicles that get out count for the moving side (2 points a man, 10
+  a vehicle).
+- **Withdrawal**: one platoon holds two objectives until 35 % of the time has passed, then gets out by an exit at
+  its own edge; two platoons follow it up (see "Delay and pursuit" under "Squad drills").
+
+**Exits.** An exit is a strip 15 m deep along a map edge. An able man of the right side who reaches it, or a vehicle
+that can still drive, leaves the battle for good and is saved: in the roster he is fit or wounded, not a man down.
+
+**Late units.** A unit that arrives later (a reserve, a wave of the hold battle) does not exist on the map before
+its time: nobody can see or hit it, and its side is not beaten while it is still to come. It brings its vehicles
+with it.
+
+**Company size** (`?size=company`). Three platoons a side (in the counter-attack battle the defender's third is the
+reserve), on a map 1.6 times as large each way, each side with its company's support where its army has it: the
+mortar section on the map, a missile team, a grenade launcher team and two tanks. It is a large battle and slower
+on a phone; the test `bench-company` must run at 4 times real time or more without a screen.
+
+**Dug-in positions.** A defender that had time to prepare digs **fighting positions**: a hole up to 1.2 m deep under
+each man where he halts between the first minute and a minute and a half of the battle (after the commander has
+placed him). Only the top of a man
+shows above the rim (0.3 m standing, 0.2 m kneeling, 0.1 m lying), and a bullet or fragment that comes in flat is
+stopped by the earth; a shell bursting in or over the hole still reaches him. A man in his hole keeps it: he does
+not leave it to look for other cover. Either side can use a hole. Nobody digs later in a battle. The platoon
+battles' defence has hasty holes 0.6 m deep, the hold battle's are 1.2 m; a meeting battle has none.
+
+**The long hold** (the menu's "Hold the village") is described under "Ammunition".
+
+## Three more orders: ambush, defend arc, and men who hesitate (D4b)
+
+- **Ambush** (the card's Fire row; 100 m when you press it, 220 m when a battle starts you in ambush). The unit and
+  everything under it hold all fire, rockets and grenades until one of its men sees an enemy within the range, one
+  of them fires, or it comes under fire. Then it is sprung for the whole unit ("Ambush sprung, open fire!") and they
+  fire at will. Picking another fire rule ends it.
+- **Defend arc** (Fire tray; tap a point). The men face an arc of 120 degrees toward the point and open fire on
+  their own only at enemies inside it. Any order that moves them ends it.
+- **Hesitation.** When at least half of a unit's able men are shaken, pinned or panicked, an order to move, assault
+  or occupy is carried out a little late: after 3 s plus more the harder they are under fire, at most 10 s. The
+  radio says "wait one".
+- **Who shoots at whom.** Men share their fire out: machine gunners and marksmen go first for the enemy's machine
+  guns and marksmen and for whoever fired last; a rifleman prefers an enemy fewer of his comrades are already
+  firing at. At an enemy he only heard or was told of he aims low (0.3 m).
+
 ## Starting a battle: the menu, the briefing, the fire rule you start with (review step 5, 2026-11-26)
+
+**The start menu** (owner request 2026-11-20) is what the game opens on. **Continue** takes up the campaign in
+progress, the battle you saved, or plays the last battle again. Under it are the game modes: **Quick battle** (one
+battle, below), **Campaign** (see "The campaign"), **Hold the village** (the hour-long defence against three waves),
+**Assault group** (the Russian assault group attacks a defended village; you lead it or defend against it) and
+**More** (the vehicle sandbox and the choice of map look). The menu remembers your last choices. In a battle, the
+Menu button brings you back (it asks first while the battle runs). The menu only builds a link: every battle can
+still be opened by its link alone.
 
 **The menu's quick battle** asks for the **battle type** (Attack, Meeting, Ambush, Withdrawal, Counter-attack), **your
 task** in it (attack or defend; in an ambush "move through" or "lay the ambush", in a withdrawal "pursue" or "delay,
@@ -2304,8 +2544,8 @@ a rank, skills, experience and a service history; every vehicle has its damage a
 a wood, an industrial estate: each a generated map, the same map whenever that sector is fought again). Each sector
 has a planned battle: attack, defend (the enemy attacks and you have a counter-attack reserve), meeting, ambush,
 withdraw or pursue. The battle's result picks the next one from a table in `core/campaign.json`: a win moves on to the
-next sector, a loss turns into the enemy's counter-attack or a withdrawal one sector back, a draw fights the same
-sector again. Winning past the last sector is a success; two losses in a row (from the third battle on), or the
+next sector; a lost attack turns into the enemy's counter-attack on the same sector, a lost defence into a
+withdrawal, and after a withdrawal the fight goes on one sector back; a draw fights the same sector again. Winning past the last sector is a success; two losses in a row (from the third battle on), or the
 battalion falling below half its men able, is a failure; after five battles the operation ends anyway. Sometimes a
 second company fights a flank battle beside the main one; that one is always resolved by the computer.
 In **endless mode** battles keep coming, a new sector every two battles and a replenishment every three.
@@ -2367,15 +2607,19 @@ they belong, nobody counted twice); `npm run e2e:campaign` drives the phone scre
 
 ## Does an attack work?
 
-`npm run lab -- attack` runs a squad attacking across 300 m of open ground. Against a squad lying behind a low
-stone wall it fails every time (the attackers break or lose half their men after two or three are hit). Against
-the same squad lying in the open it fails faster still (prone men at 300 m are hard to hit, men running upright
-are not). With a second squad firing on the position from the start line the whole time, about 4 attacks in 10
-succeed, usually because the defenders break. Bound lengths come from the faction's doctrine (`boundM`,
-`finalAssaultM`), the same for both sides for now.
+`npm run lab -- attack` runs a squad attacking across 300 m of open ground. The numbers below are from review
+step 6 (2026-12-03, 150 runs a case). Against a squad lying behind a low
+stone wall it almost never works (3 of 150: the attackers break after two or three are hit). Against
+the same squad lying in the open it works about one time in six (26 of 150). With a second squad firing on the
+position from the start line the whole time, a little under 6 attacks in 10
+succeed (87 of 150), usually because the defenders break. Before step 6 the supported attack succeeded in 1 run of
+20: the squads broke on a two-minute clock. Bound lengths come from the faction's doctrine (`boundM` 16 m,
+`finalAssaultM` 25 m), the same for both sides for now. The **house-clear** showcase (two squads against one in a
+house) still does not reach a room in most seeds: that target is not met (DECISIONS, review step 6).
 
-In the platoon battle (two platoons attacking one dug-in platoon, balance pass 2026-11-13,
-`docs/research/inf-assault.md`) the attack on foot gets home in about 1 battle in 10 when the battle lasts 15
+In the platoon battle (two platoons attacking one dug-in platoon; the numbers are those of the balance pass of
+2026-11-13, `docs/research/inf-assault.md`, and were not measured again for this page after the morale, sight
+and break rules changed: the newest batches are in DECISIONS) the attack on foot gets home in about 1 battle in 10 when the battle lasts 15
 minutes (it reaches the objective about as time runs out) and in 4 (German attack on the village) to 6 (Russian
 attack on farmland) in 10 over the app's 40 minutes. Before that pass it nearly never did: its fire line lay where
 the first shot came from, out of rifle reach; the defenders of the second objective shot three quarters of the
@@ -2396,22 +2640,22 @@ You tap the map at a point 200 m east and 90 m south of the map corner, with the
    **communication model** (`comms.ts`) decides how long it takes to reach the team: 1 second plus a random
    0–1 second (radio traffic, the leader being busy). The random part comes from the battle's own seeded
    random numbers, so a replay gets exactly the same delays. Event: `order.received`.
-4. **Delivered.** A second or two later (say tick 150) the team gets the order. Every man is given his destination: the tapped point
-   plus his own offset from the team leader, so the team keeps its shape (a stand-in until real formations
-   arrive in M1). Events: `order.delivered`, and a `radio` event from the team leader with the key
+4. **Delivered.** A second or two later (say tick 150) the team gets the order. The leader's route is planned and
+   every man is given his place in the formation beside it (see "Finding the way" and "Moving as a squad"). Events: `order.delivered`, and a `radio` event from the team leader with the key
    `radio.ack.move`.
 5. **Radio log.** The app looks up `radio.ack.move` for the leader's faction and shows
    "00:02 Trupp 1: roger, moving." in blue.
 6. **Moving.** Every tick, `movementSystem` moves each man 1/60 of a second at walking speed (1.4 m/s, a value
    from `core/movement-modes.json`) toward his next waypoint.
-7. **Drawing.** The renderer (`packages/render`) draws each man as a dot with a little heading line; it blends
+7. **Drawing.** The renderer (`packages/render`) draws each man as a pixel figure or a dot, by the zoom; it blends
    between the last two ticks so motion looks smooth on any screen. The hollow ring where you tapped turns
    filled once the order is acknowledged.
 8. **Arrival.** When all men have reached their points: event `unit.arrived`, radio "Trupp 1: in position."
 
 ## How we know it works
 
-- `npm test` runs 321 automated tests (317 plus 4 timing tests run on their own), including:
+- 2,000 automated tests in 229 files (counted 2026-12-03: 1,975 in 224 files run by `npm test`, six of them
+  switched off; 25 timing tests in 5 files run on their own by `npm run test:perf`), including:
   - **determinism**: the same battle run twice gives identical fingerprints ("hashes") every 5 s; a battle
     saved halfway, loaded and continued ends identically to one that ran straight through — also when both
     sides are computer-controlled and the AIs' own memory has to be saved;
@@ -2419,14 +2663,45 @@ You tap the map at a point 200 m east and 90 m south of the map corner, with the
     immediately;
   - **fixture faction**: the made-up faction loads and fights;
   - **architecture guards**: the simulation never touches real time, real randomness or the screen;
-  - **performance floor**: 304 soldiers moving on a 2 × 2 km map must run at least 8× faster than real time
-    (about 18× here with 304 men moving; with 20,000 bullets in the air about 5.5×, floor 3×).
+  - **conservation**: every round and litre a battle starts with is accounted for at its end;
+  - **performance floors** (without a screen): 304 soldiers moving on a 2 × 2 km map at least 8× faster than real
+    time; the same floor with 30 vehicles and their squads, with tanks, with drones in the air and with a third of
+    the men wounded and carried; a company a side at least 4×; with 20,000 bullets in the air at least 3×. Since
+    review step 7 (2026-12-03) these speeds are asked of a reference machine, one that runs the plain 304-man
+    battle at 20×: a slower test machine is asked for less and a faster one for more, and a floor that fails is
+    measured again, up to three times. The plain battle itself must run at 12× on the clock. In CI the speed tests
+    run in a job of their own.
+- **Labs** (`npm run lab -- <name>`) measure one thing at a time against a hand calculation or a published figure;
+  the chapters above name theirs. `npm run lab -- kinds` runs every battle type with the computer on both sides on
+  every map kind and flags a side that takes fire and does not return it ("no return fire") and a battle in which
+  nobody fires for five minutes ("quiet").
+- Speed in the browser: `?perf=1` shows the frame time on the screen; `npm run phoneperf` measures it on a
+  slowed-down desktop browser (a stand-in for a phone, report only). `npm run probe` replays a recorded battle in
+  Node, Chromium, Firefox and WebKit and reports whether the fingerprints match (report only).
 - `npm run screenshot` opens the app in a headless browser at phone and desktop size and saves pictures that
-  are checked by eye.
+  are checked by eye. `npm run e2e:menu`, `e2e:battle`, `e2e:claim` and `e2e:campaign` drive the real screens in a
+  browser at phone size.
 - The Stop hook refuses to let a Claude session end while the typecheck or tests fail.
 
 ## What is not there yet
 
-No first aid,
-men and squads fight on their own (fire back, take cover, share ammunition, react to contact, bound, break and rally) but doctrine does not differ between the sides yet, and no AI beyond "wander to a random point every 30 s" — the enemy never
-shoots by itself. Those are milestones M4–M7.
+- **Played and accepted.** No milestone has a recorded "played it, it is fun" from the owner yet, and the speed on a
+  real phone has never been measured (only on a slowed-down desktop browser). Both are part of step 7 of the
+  whole-game review.
+- **Targets not met.** Some things are built but miss the target the plan set for them; ROADMAP lists them. On this
+  page: the house-clear battle seldom reaches a room, a laid ambush is often sprung early by enemy vehicles that see
+  the men from far off, and Russia as the player loses its campaign operations against Germany.
+- **Speed tests with little room.** Spotting at full load (with and without smoke) and 30 vehicles moving have the
+  least room above their floors: 14 to 49 % on the test machines of 2026-11-18 to 11-26. A slowdown smaller than
+  that can pass unseen.
+- **Infantry.** Fire may be too accurate, and many men fight on after a rifle hit (review 2026-11-24: suspected, no
+  lab of its own yet). Fragments spread evenly from a burst; a real shell throws most of them sideways. A target's
+  movement is not yet part of the aiming error (a man aims at the last place he knows).
+- **Doctrine** hardly differs between the two sides: the data has the same values for both, except where a chapter
+  above says otherwise (dismount distances, what carriers do after the dismount, the mortars and guns).
+- **Not built:** attack drones, loitering munitions, electronic warfare (jamming) and active protection (planned
+  as M14); the dynamic campaign (M13); a deployment phase before the battle; "fast forward to contact"; the trucks
+  and carriers of the mortar sections; a fuel tanker; a German missile team; seasons and weather beyond wind, rain
+  and fog as plain numbers; sound; multiplayer.
+- **Data.** Most values are marked low confidence (game values, or search extracts: web pages cannot be opened from
+  the build machine) and wait for the owner's data reviews: `docs/research/low-confidence.md`.

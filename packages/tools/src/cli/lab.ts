@@ -1,4 +1,4 @@
-/** Sim labs: `npm run lab -- movement|cover|range|casualty|fragmentation|sight|spotting [seeds]|engage [seeds]|reacquire [seeds] [--seeds 1,2,3] [--scenarios a,b] [--seconds s]|suppression|morale [trials]|attack|ambush [trials]|drive|mount|gunnery|armour|antitank|missile|missile-team [trials]|mounted-assault [seeds] [--seconds s] [--scenarios a,b] [--modes player,ai]|areafire [seeds] [--parts fuse,area] [--ranges a,b] [--seconds s] [--area-range m] [--area-seconds s]|agl [trials]|treatment|carry|medevac [seeds]|protection [seeds]|smoke [seeds]|night|thermal|drone [seeds]|indirect [seeds]|artillery [seeds]|house [defend|leave|clear|rocket] [trials]|repair [seeds]|batteries [seed] [speedup]|consumption [seeds] [--seconds 1200,2400] [--scenarios a,b] [--conservation] [--no-resupply] [--no-refill] [--no-consolidate]|redistribute [trials]|cache [trials]|resupply [distances, e.g. 200,400]|rearm|prisoners [runs] [--part 1,2,3,4]|contact [seeds] [--kinds ambush,meeting] [--maps a,b] [--seconds s]` prints the lab tables and writes them to reports/. */
+/** Sim labs: `npm run lab -- movement|cover|range|casualty|fragmentation|sight|spotting [seeds]|engage [seeds]|reacquire [seeds] [--seeds 1,2,3] [--scenarios a,b] [--seconds s]|suppression|morale [trials]|attack|ambush [trials]|drive|mount|gunnery|armour|antitank|missile|missile-team [trials]|mounted-assault [seeds] [--seconds s] [--scenarios a,b] [--modes player,ai]|areafire [seeds] [--parts fuse,area] [--ranges a,b] [--seconds s] [--area-range m] [--area-seconds s]|agl [trials]|treatment|carry|medevac [seeds]|protection [seeds]|smoke [seeds]|night|thermal|drone [seeds]|indirect [seeds]|artillery [seeds]|house [defend|leave|clear|rocket|showcase] [trials]|repair [seeds]|batteries [seed] [speedup]|consumption [seeds] [--seconds 1200,2400] [--scenarios a,b] [--conservation] [--no-resupply] [--no-refill] [--no-consolidate]|redistribute [trials]|cache [trials]|resupply [distances, e.g. 200,400]|rearm|prisoners [runs] [--part 1,2,3,4]|contact [seeds] [--kinds ambush,meeting] [--maps a,b] [--seconds s]` prints the lab tables and writes them to reports/. */
 import { buildCatalog } from "@tcs/data";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,7 +29,7 @@ import { missileTeamLab, missileTeamLabMarkdown } from "../labs/missile-team";
 import { mountedAssaultLab, mountedAssaultLabMarkdown } from "../labs/mounted-assault";
 import { areaFireLab, areaFireLabMarkdown } from "../labs/areafire";
 import { aglLab, aglLabMarkdown } from "../labs/agl";
-import { houseClearLab, houseClearMarkdown, houseDefendLab, houseDefendMarkdown, houseLeaveLab, houseLeaveMarkdown, houseRocketLab, houseRocketMarkdown } from "../labs/house";
+import { houseClearLab, houseClearMarkdown, houseDefendLab, houseDefendMarkdown, houseLeaveLab, houseLeaveMarkdown, houseRocketLab, houseRocketMarkdown, houseShowcaseLab, houseShowcaseMarkdown } from "../labs/house";
 import { indirectLab, indirectLabMarkdown } from "../labs/indirect";
 import { artilleryLab, artilleryLabMarkdown } from "../labs/artillery";
 import { oddsLab, selfAidLab, treatmentLabMarkdown } from "../labs/treatment";
@@ -142,7 +142,8 @@ const LABS: Record<string, () => string> = {
     if (mode === "leave") return `# House lab\n\n${houseLeaveMarkdown(houseLeaveLab(loadData(), Number(process.argv[4] ?? 20)))}\n`;
     if (mode === "clear") return `# House lab\n\n${houseClearMarkdown(houseClearLab(loadData(), Number(process.argv[4] ?? 12)))}\n`;
     if (mode === "rocket") return `# House lab\n\n${houseRocketMarkdown(houseRocketLab(loadData(), Number(process.argv[4] ?? 10)))}\n`;
-    if (mode !== "defend") throw new Error(`unknown house lab mode '${mode}' (known: defend, leave, clear, rocket)`);
+    if (mode === "showcase") return `# House lab\n\n${houseShowcaseMarkdown(houseShowcaseLab(loadData(), Number(process.argv[4] ?? 8), Number(process.argv[5] ?? 900)))}\n`;
+    if (mode !== "defend") throw new Error(`unknown house lab mode '${mode}' (known: defend, leave, clear, rocket, showcase)`);
     return `# House lab\n\n${houseDefendMarkdown(houseDefendLab(loadData(), Number(process.argv[4] ?? 10)))}\n`;
   },
   artillery: () => `# Artillery lab\n\n${artilleryLabMarkdown(artilleryLab(loadData(), Number(process.argv[3] ?? 24)))}\n`,

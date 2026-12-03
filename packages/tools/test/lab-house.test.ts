@@ -2,7 +2,7 @@
  *  mode leave (men leave a house that has become a trap, or that the enemy is inside); mode clear (a squad clears a
  *  house room by room, its grenades bursting in the room it clears). */
 import { describe, expect, it } from "vitest";
-import { houseClearMarkdown, houseClearRun, houseDefendLab, houseDefendMarkdown, houseLeaveMarkdown, houseLeaveRun, houseRocketLab, houseRocketMarkdown } from "../src/labs/house";
+import { houseClearMarkdown, houseClearRun, houseDefendLab, houseDefendMarkdown, houseLeaveMarkdown, houseLeaveRun, houseRocketLab, houseRocketMarkdown, houseShowcaseMarkdown, houseShowcaseRun } from "../src/labs/house";
 import { loadData } from "../src/scenarios";
 
 const rows = houseDefendLab(loadData(), 3);
@@ -60,5 +60,24 @@ describe("house lab (rocket, M7.6d)", () => {
     expect(sum("ru-rpo-a", (r) => r.roomDown)).toBeGreaterThanOrEqual(2 * Math.max(1, sum("ru-pg7vl", (r) => r.roomDown)));
     expect(Math.abs(sum("ru-rpo-a", (r) => r.otherDown) - sum("ru-pg7vl", (r) => r.otherDown)) / 10).toBeLessThanOrEqual(1);
     expect(sum("ru-rpo-a", (r) => r.outsideDown)).toBe(0);
+  });
+});
+
+describe("house lab (showcase, review step 6)", () => {
+  const data = loadData();
+  // (One short battle: the lab tracks an open target, the house-clear scenario reaching the clearing drill; the test
+  // only pins down what the row says.)
+  const run = houseShowcaseRun(data, 2, 240);
+  it("prints the table", () => { console.log(houseShowcaseMarkdown([run])); });
+  it("one row per seed: the six defenders, how the battle ended, and the defender's break with its men down then", () => {
+    expect(run.blueMen).toBe(6);
+    expect(run.endS).toBeGreaterThan(0);
+    expect(run.endS).toBeLessThanOrEqual(240);
+    expect(run.firstShotS).toBeGreaterThanOrEqual(0);
+    if (run.blueBrokeS >= 0) { expect(run.blueDownAtBreak).toBeGreaterThanOrEqual(0); expect(run.blueDownAtBreak).toBeLessThanOrEqual(6); }
+    if (run.firstInS >= 0) expect(run.firstInS).toBeLessThanOrEqual(run.endS);
+    const md = houseShowcaseMarkdown([run]);
+    expect(md).toContain("a red man got into the house in");
+    expect(md.split("\n").filter((l) => l.startsWith("| 2 |")).length).toBe(1);
   });
 });

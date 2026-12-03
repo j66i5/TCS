@@ -477,7 +477,7 @@ export interface BehaviourDef {
      * covering men's safety cones (moved at most `laneShiftMaxM`); and the next bound starts only once a covering man
      * has fired within `coverFiredS`, or after `coverWaitS` (0 = no wait).
      */
-    suppressShortM: number; coverTargetM: number; laneClearM: number; laneShiftMaxM: number; coverFiredS: number; coverWaitS: number;
+    suppressShortM: number; coverTargetM: number; orderSpreadM?: number; laneClearM: number; laneShiftMaxM: number; coverFiredS: number; coverWaitS: number;
     /** How often a covering man with no shot looks for another target (s; 0 = only when the bound starts). */
     coverRetaskS: number;
     /** A covering man with no shot from where he lies dashes a few metres aside for one (once a bound). */
@@ -966,10 +966,24 @@ export interface MoraleDef {
   damp: { experience: number; leaderPerL: number; leaderNearM: number; radioLeaderM: number; leaderLowMorale: number; leaderLowFactor: number; defaultLeadership: number; defaultExperience: number; matesM: number; matesMin: number; mates: number; bondBase: number; bondPer: number; cover: number; armourNear: number; min: number; max: number };
   nerve: { mean: number; sd: number; resolvePer: number; panicPer: number };
   fatigue: { from: number };
-  states: { shaken: number; unshaken: number; pinnedMorale: number; pinnedMoraleSuppression: number; shakenPinShift: number; unpinGap: number; unpinMorale: number; panic: number; unpanic: number; panicHoldS: number; cowerSuppression: number; cowerEnemyM: number; fleeMinM: number; fleeMaxM: number; fleeSeconds: number; fleeMaxExpansions: number; whyMin: number };
-  unit: { shakenValue: number; shakenShare: number; pinnedShare: number; brokenPanicShare: number; brokenValue: number; brokenForS: number; minBreakSeconds: number; earlyBreakLossShare: number; brokenSquadShare: number; topBreakLossShare: number; topBreakLossShareDefence: number; flankStepSeconds: number; flankSpanDeg: number; flankRearDeg: number; flankM: number; contactM: number; bondLeaderLost: number; bondUncared: number; bondEvacuated: number };
+  states: { shaken: number; unshaken: number; pinnedMorale: number; pinnedMoraleSuppression: number; shakenPinShift: number; unpinGap: number; unpinMorale: number; panic: number; unpanic: number; panicHoldS: number; cowerSuppression: number; cowerEnemyM: number; fleeMinM: number; fleeMaxM: number; fleeSeconds: number; fleeMaxExpansions: number; whyMin: number; unpinQuietS?: number; unpinQuietCoverS?: number };
+  unit: { shakenValue: number; shakenShare: number; pinnedShare: number; brokenPanicShare: number; brokenValue: number; brokenForS: number; minBreakSeconds: number; earlyBreakLossShare: number; brokenSquadShare: number; topBreakLossShare: number; topBreakLossShareDefence: number; flankStepSeconds: number; flankSpanDeg: number; flankRearDeg: number; flankM: number; contactM: number; bondLeaderLost: number; bondUncared: number; bondEvacuated: number; brokenPanicForS?: number; brokenPanicLossFactor?: number;
+    /** Review step 6, verification fixes (each optional; only with `brokenPanicForS`): a unit that has lost nobody
+     *  needs `brokenUnhurtFactor` times as long to break, one whose leader is able and not panicked
+     *  `brokenLeaderFactor` times; the panic time runs faster the lower its mean morale (1 x at `shakenValue`,
+     *  `brokenPanicRateMax` x at `brokenValue`); `brokenSuddenLossShare` of its men lost within
+     *  `shock.rapidWindowS` and half the rest panicked: it breaks at once; half its squads broken breaks it only when
+     *  `brokenSquadRestShare` of its other able men are panicked or below `shakenValue`, and only once that has lasted
+     *  `brokenSquadForS`. */
+    brokenUnhurtFactor?: number; brokenLeaderFactor?: number; brokenPanicRateMax?: number; brokenSuddenLossShare?: number; brokenSquadRestShare?: number; brokenSquadForS?: number };
   rally: { rangeM: number; seconds: number; spacingS: number; minMorale: number; maxSuppression: number; targetBelowMorale: number; shockCut: number; strain: number; squadSeconds: number; squadRangeM: number; squadShare: number; radioSpacingS: number; reliefShowS: number };
   effects: { shakenAimFactor: number };
+  /**
+   * Review step 6, a held building stiffens: a man indoors takes his blows x `damp` (on top of `damp.cover`); panicked
+   * there he cowers where he is instead of running out (`stay`); a unit with at least `heldShare` of its able men on
+   * foot indoors needs `breakFactor` times as long with half its men panicked before it breaks.
+   */
+  building?: { damp: number; stay: boolean; heldShare: number; breakFactor: number };
 }
 
 /** An off-map fire support asset (M6.5c mortars, M8.4 artillery). */

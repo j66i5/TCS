@@ -24,11 +24,16 @@
  *   shaken    morale below 0.60 (back at 0.70): fires less, aims worse.
  *   pinned    suppression at his quality's pin level (lower when shaken), or morale below 0.40 under fire: prone,
  *             does not move, fires a third as often.
+ *             (Review step 6: he stays down until no round has passed near him for `states.unpinQuietS`, behind
+ *             cover `unpinQuietCoverS`.)
  *   panicked  morale below 0.25 (his nerve shifts it; held at least 20 s; back at 0.40): does not fire. Under heavy
  *             fire or with an enemy close he cowers; otherwise he runs 50-150 m back from the enemy (`mental.flee`)
  *             and cowers there.
  * A leader rallies (action `rally`, 4 s) his worst-off man within 30 m. Each UNIT gets a morale value and state every
  * second (`Unit.morale`); a unit whose men panic or whose morale stays very low breaks (drills.ts runs the rout).
+ * Review step 6: with `unit.brokenPanicForS` half its men must have stayed panicked that long (shorter with losses,
+ * `brokenPanicLossFactor`; longer for a unit holding a building, `morale.building`), and the clock since first
+ * contact (`minBreakSeconds`) only guards the time after a rally.
  * Values are data; the same for every side (differences come from quality, experience, fatigue and leadership).
  */
 import { sendsRadio } from "../comms";
@@ -92,7 +97,7 @@ export function leaderNear(ctx: SimContext, state: SimState, id: EntityId, s: So
 }
 
 /** Scratch: his situation this step (no allocation per man). */
-const SIT = { k: 1, r: 1, L: 0, mates: 0, nearest2: Infinity, cover: false, armourNear: false };
+const SIT = { k: 1, r: 1, L: 0, mates: 0, nearest2: Infinity, cover: false, armourNear: false, indoors: false };
 
 /** Work out his susceptibility (gains) and recovery factors into SIT. */
 function situation(ctx: SimContext, state: SimState, id: EntityId, s: SoldierState): typeof SIT {
@@ -117,10 +122,11 @@ function situation(ctx: SimContext, state: SimState, id: EntityId, s: SoldierSta
       if (dd <= mm) mates++;
     }
   }
-  let cover = false, armourNear = false;
+  let cover = false, armourNear = false, indoors = false;
   if (s.mount !== undefined) cover = true; // behind armour
   else if (t) {
-    cover = indoorAt(ctx, t.x, t.y) >= 0 || exposureAt(navFor(ctx, "foot").grid, t.x, t.y) < M.relief.coverExposure
+    indoors = indoorAt(ctx, t.x, t.y) >= 0;
+    cover = indoors || exposureAt(navFor(ctx, "foot").grid, t.x, t.y) < M.relief.coverExposure
       || (t.z === 0 && (state.terrain.positions?.length ?? 0) > 0 && positionAt(ctx, state, t.x, t.y) >= 0); // (M11: in a fighting position)
     const side = state.identity.get(id)?.side, ar = M.relief.armourNearM * M.relief.armourNearM;
     for (const [vid, v] of state.vehicle.entries()) {
@@ -131,13 +137,13 @@ function situation(ctx: SimContext, state: SimState, id: EntityId, s: SoldierSta
   }
   const matesOk = mates >= D.matesMin;
   let k = (1 - D.experience * (s.skills["experience"] ?? D.defaultExperience)) * (1 - D.leaderPerL * L) * (matesOk ? D.mates : 1) * (D.bondBase - D.bondPer * bond)
-    * (cover ? D.cover : 1) * (armourNear ? D.armourNear : 1);
+    * (cover ? D.cover : 1) * (armourNear ? D.armourNear : 1) * (indoors ? M.building?.damp ?? 1 : 1); // (review step 6: walls round him)
   const env = state.environment;
   if (env.sky !== undefined && env.light < M.shock.darkBelowLight) k *= M.shock.darkFactor;
   SIT.k = Math.min(D.max, Math.max(D.min, k));
   SIT.r = Q.recovery * (1 + R.leaderPerL * L) * (R.bondBase + R.bondPer * bond) * (cover ? R.cover : 1) * (matesOk ? R.mates : 1)
     * (s.physical.winded ? R.winded : 1) * (armourNear ? R.armourNear : 1);
-  SIT.L = L; SIT.mates = mates; SIT.nearest2 = nearest2; SIT.cover = cover; SIT.armourNear = armourNear;
+  SIT.L = L; SIT.mates = mates; SIT.nearest2 = nearest2; SIT.cover = cover; SIT.armourNear = armourNear; SIT.indoors = indoors;
   return SIT;
 }
 
@@ -314,7 +320,7 @@ function pinLevel(ctx: SimContext, state: SimState, id: EntityId, s: SoldierStat
   return qualityMorale(ctx, state, id).pinSuppression - (s.mental.behaviour === "shaken" ? S.shakenPinShift : 0);
 }
 
-function nextBehaviour(ctx: SimContext, state: SimState, id: EntityId, s: SoldierState): Behaviour {
+function nextBehaviour(ctx: SimContext, state: SimState, id: EntityId, s: SoldierState, cover: boolean): Behaviour {
   const M = ctx.catalog.behaviour.morale, S = M.states, m = s.mental, mo = m.morale, sup = m.suppression;
   const panicAt = S.panic + M.nerve.panicPer * (0.5 - m.nerve);
   if (m.behaviour === "panicked" && (state.tick - m.panicTick < secondsToTicks(S.panicHoldS) || mo < S.unpanic)) return "panicked";
@@ -322,6 +328,12 @@ function nextBehaviour(ctx: SimContext, state: SimState, id: EntityId, s: Soldie
   const pinS = pinLevel(ctx, state, id, s);
   if (sup >= pinS || (mo < S.pinnedMorale && sup >= S.pinnedMoraleSuppression)) return "pinned";
   if (m.behaviour === "pinned" && !(sup < pinS - S.unpinGap && mo >= S.unpinMorale)) return "pinned";
+  // (Review step 6: heads stay down. A pinned man gets up only once no round has come near him for `unpinQuietS`;
+  // behind cover, where staying down costs him nothing, for `unpinQuietCoverS`.)
+  if (m.behaviour === "pinned" && s.fireFrom !== undefined) {
+    const q = cover ? S.unpinQuietCoverS ?? S.unpinQuietS : S.unpinQuietS;
+    if (q !== undefined && state.tick - s.fireFrom.tick < secondsToTicks(q)) return "pinned";
+  }
   if (mo < S.shaken) return "shaken";
   if ((m.behaviour === "shaken" || m.behaviour === "pinned" || m.behaviour === "panicked" || m.behaviour === "cautious") && mo < S.unshaken) return "shaken";
   return "steady";
@@ -352,6 +364,9 @@ function startFlight(ctx: SimContext, state: SimState, id: EntityId, s: SoldierS
   if (s.mental.suppression >= S.cowerSuppression || enemySeenWithin(state, id, s, S.cowerEnemyM)) return false;
   const e = enemyCentre(s), t = state.transform.get(id), mv = state.mover.get(id);
   if (!e || !t || !mv) return false;
+  // (Review step 6: inside a building he cowers where he is; the street is worse. Leaving a house that has become a
+  // trap is the house-leave decision's, decisions.ts.)
+  if (ctx.catalog.behaviour.morale.building?.stay === true && indoorAt(ctx, t.x, t.y) >= 0) return false;
   const dx = t.x - e.x, dy = t.y - e.y, L = sqrt(dx * dx + dy * dy) || 1;
   const run = S.fleeMinM + (S.fleeMaxM - S.fleeMinM) * s.mental.nerve;
   const gx = Math.min(Math.max(t.x + (dx / L) * run, 5), ctx.map.widthM - 5), gy = Math.min(Math.max(t.y + (dy / L) * run, 5), ctx.map.heightM - 5);
@@ -674,7 +689,7 @@ function stepMan(ctx: SimContext, state: SimState, events: EventSink, id: Entity
   const m = s.mental;
   const u = unitOf(state, id);
   const sit = situation(ctx, state, id, s);
-  const k = sit.k;
+  const k = sit.k, inCover = sit.cover;
   // ---- gains
   // (Fire alone, without losses, holds a man down but seldom breaks him: its share is capped, `underFireCap`.)
   if ((m.why[SRC.underFire!] ?? 0) < SH.underFireCap) addShock(s, SH.fromSuppressionPerS * m.suppression * dt + SH.nearMissFactor * m.jolt, SRC.underFire!, k);
@@ -732,7 +747,7 @@ function stepMan(ctx: SimContext, state: SimState, events: EventSink, id: Entity
     const going = mv !== undefined && mv.waypoints.length > 0 && mv.waypoints[mv.waypoints.length - 1]!.bolt === true;
     if (!going || state.tick >= m.flee.untilTick || m.behaviour !== "panicked" || s.mount !== undefined) endFlight(ctx, state, id, s);
   }
-  const next = nextBehaviour(ctx, state, id, s);
+  const next = nextBehaviour(ctx, state, id, s, inCover);
   if (next === m.behaviour) return;
   const from = m.behaviour;
   m.behaviour = next;
@@ -760,7 +775,7 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
   const men = unitSoldiers(state, uid);
   // (`nOwn`/`panickedOwn`: the men not in a broken sub-unit. A sub-unit's rout is its own break; it counts toward the
   // parent's through the "half its squads broken" rule, not again as panic in the parent's share.)
-  let sum = 0, n = 0, shaken = 0, pinned = 0, nOwn = 0, panickedOwn = 0, uncared = 0;
+  let sum = 0, n = 0, shaken = 0, pinned = 0, nOwn = 0, panickedOwn = 0, lowOwn = 0, uncared = 0;
   for (const m of men) {
     const s = state.soldier.get(m)!;
     if (isAble(s)) {
@@ -771,7 +786,7 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
       const mu = state.identity.get(m)?.unit;
       if (mu !== uid && mu !== undefined && state.unit.get(mu)?.broken === true) continue;
       nOwn++;
-      if (b === "panicked" || b === "routed") panickedOwn++;
+      if (b === "panicked" || b === "routed") { panickedOwn++; lowOwn++; } else if (s.mental.morale < U.shakenValue) lowOwn++;
     } else if (s.physiology.alive && !isCaptive(s) && s.careWait !== undefined && u.members.includes(m)) uncared++;
   }
   // comrades left lying: the count, since when, and the bond lost once for each newly left man
@@ -793,17 +808,50 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
   }
   // ---- state
   let broken = u.broken;
-  if (!broken && n > 0) {
+  const timed = U.brokenPanicForS !== undefined;
+  // (Verification fix: a crew in its vehicle is not broken by these rules — it has its own (reversing out, bailing
+  // out); once it has bailed out it is a unit on foot like any other.)
+  if (!broken && n > 0 && !(timed && u.vehicle !== undefined)) {
     // No break in its first minutes under fire (unless it has lost heavily; never so for a top unit, whose break
     // ends the battle), nor in the same span after it rallied (not even for heavy losses).
     const rallied = mo.rallied >= 0 && state.tick - mo.rallied < secondsToTicks(U.minBreakSeconds);
-    const guard = mo.firstContact === -1 || state.tick - mo.firstContact < secondsToTicks(U.minBreakSeconds) || rallied;
+    const guard = timed ? rallied : mo.firstContact === -1 || state.tick - mo.firstContact < secondsToTicks(U.minBreakSeconds) || rallied;
     const heavyLoss = u.parent !== null && !rallied && lossShare(u) >= U.earlyBreakLossShare;
+    // (Verification fix: a crew that bailed out is no squad of its platoon: it neither counts for nor against it.)
     let squadsBroken = 0, squads = 0;
-    for (const c of u.children) { const cu = state.unit.get(c); if (!cu || cu.vehicle !== undefined || cu.asset !== undefined) continue; squads++; if (cu.broken) squadsBroken++; }
-    const breaks = (panickedOwn > 0 && panickedOwn >= U.brokenPanicShare * nOwn)
-      || (mo.lowSince >= 0 && state.tick - mo.lowSince >= secondsToTicks(U.brokenForS))
-      || (squads > 1 && squadsBroken >= U.brokenSquadShare * squads);
+    for (const c of u.children) { const cu = state.unit.get(c); if (!cu || cu.vehicle !== undefined || cu.asset !== undefined || (timed && cu.exVehicle !== undefined)) continue; squads++; if (cu.broken) squadsBroken++; }
+    const panicNow = panickedOwn > 0 && panickedOwn >= U.brokenPanicShare * nOwn;
+    // (Review step 6: with `brokenPanicForS` the break follows what has happened to the unit, not a clock since its
+    // first contact: half its men panicked for that long — a leader's rally in between starts the count again — and
+    // the sooner the more men it has lost (`brokenPanicLossFactor`: the time at a loss share of 1, as a factor).
+    // Verification fixes: the time runs faster the lower the unit's mean morale (`panicRate`, `brokenPanicRateMax`);
+    // `panicLoad` is the time run so far, in ticks.)
+    if (timed) {
+      if (panicNow) {
+        if ((mo.panicSince ?? -1) < 0) { mo.panicSince = state.tick; mo.panicLoad = 0; }
+        else mo.panicLoad = (mo.panicLoad ?? 0) + secondsToTicks(M.unitStepSeconds) * panicRate(U, mo.value);
+      } else if (mo.panicSince !== undefined) { mo.panicSince = -1; if (mo.panicLoad !== undefined) mo.panicLoad = 0; }
+    }
+    const low = mo.lowSince >= 0;
+    // (Half its squads broken: with `brokenSquadRestShare` only when the rest is shaken too — that share of its other
+    // able men panicked or with morale below `shakenValue` — and, with `brokenSquadForS`, only once that has lasted
+    // that long. A squad still in good order fights on, and so does its platoon.)
+    let cascade = squads > 1 && squadsBroken >= U.brokenSquadShare * squads;
+    if (timed) {
+      if (cascade && U.brokenSquadRestShare !== undefined && lowOwn < U.brokenSquadRestShare * nOwn) cascade = false;
+      if (U.brokenSquadForS !== undefined) { if (cascade) { if ((mo.squadsSince ?? -1) < 0) mo.squadsSince = state.tick; } else if (mo.squadsSince !== undefined) mo.squadsSince = -1; }
+    }
+    // What makes it take longer (`breakTimeFactor`): a held building, nobody lost yet, its leader still in hand.
+    const slow = timed && (panicNow || low || cascade) ? breakTimeFactor(ctx, state, u, men) : 1;
+    if (cascade && timed && U.brokenSquadForS !== undefined) cascade = state.tick - mo.squadsSince! >= secondsToTicks(U.brokenSquadForS * slow);
+    const panicFor = timed ? U.brokenPanicForS! * (1 - (1 - (U.brokenPanicLossFactor ?? 1)) * lossShare(u)) * slow : 0;
+    // (Sudden heavy loss, `brokenSuddenLossShare`: that share of its men lost within `shock.rapidWindowS` and half the
+    // rest panicked: it breaks at once, without the wait.)
+    const sudden = timed && U.brokenSuddenLossShare !== undefined && panicNow && mo.start > 0
+      && lostWithin(mo, state.tick, secondsToTicks(M.shock.rapidWindowS)) >= U.brokenSuddenLossShare * mo.start;
+    const breaks = (timed ? ((mo.panicSince ?? -1) >= 0 && (mo.panicLoad ?? 0) >= secondsToTicks(panicFor)) || sudden : panicNow)
+      || (low && state.tick - mo.lowSince >= secondsToTicks(U.brokenForS * slow))
+      || cascade;
     // A top unit (its break loses the battle) breaks only once it has lost `topBreakLossShare` of its men (killed,
     // incapacitated, given up; Dupuy Institute breakpoint extracts: about a fifth for an attacker, more for a defender:
     // `topBreakLossShareDefence` for a side whose posture is "defend").
@@ -820,6 +868,54 @@ function stepUnit(ctx: SimContext, state: SimState, events: EventSink, uid: Enti
   }
   // ---- rally: the leader picks his worst-off man
   rallyStep(ctx, state, events, uid, u);
+}
+
+/**
+ * How fast a unit's panic time runs: 1 with its mean morale at `shakenValue` or above, `brokenPanicRateMax` at
+ * `brokenValue` or below, in a straight line between (absent: always 1).
+ */
+function panicRate(U: MoraleDef["unit"], value: number): number {
+  const max = U.brokenPanicRateMax;
+  if (max === undefined || U.shakenValue <= U.brokenValue) return 1;
+  const k = (U.shakenValue - value) / (U.shakenValue - U.brokenValue);
+  return 1 + (max - 1) * Math.min(1, Math.max(0, k));
+}
+
+/** Losses of this unit within the last `win` ticks (of its latest `shock.recentMax`). */
+function lostWithin(mo: Unit["morale"], tick: number, win: number): number {
+  let k = 0;
+  for (const t of mo.recent) if (tick - t <= win) k++;
+  return k;
+}
+
+/**
+ * How many times as long a unit needs before it breaks (the panic time and the low-morale time, review step 6): in a
+ * held building (`building.breakFactor`, with `heldShare` of its able men on foot indoors); while it has lost nobody
+ * (`unit.brokenUnhurtFactor`: fire alone holds men down, it seldom makes a whole squad run); while its leader is able
+ * and neither panicked nor routed (`unit.brokenLeaderFactor`). Each key optional (absent: 1).
+ */
+export function breakTimeFactor(ctx: SimContext, state: SimState, u: Unit, men: readonly EntityId[]): number {
+  const M = ctx.catalog.behaviour.morale, U = M.unit;
+  let f = 1;
+  if (M.building !== undefined && heldIndoors(ctx, state, men, M.building.heldShare)) f *= M.building.breakFactor;
+  if (U.brokenUnhurtFactor !== undefined && u.morale.lost === 0) f *= U.brokenUnhurtFactor;
+  if (U.brokenLeaderFactor !== undefined && u.leader !== null) {
+    const l = state.soldier.get(u.leader);
+    if (l && isAble(l) && l.mental.behaviour !== "panicked" && l.mental.behaviour !== "routed") f *= U.brokenLeaderFactor;
+  }
+  return f;
+}
+
+/** At least `share` of these men who are able and on foot are inside a building (and there is such a man). */
+export function heldIndoors(ctx: SimContext, state: SimState, men: readonly EntityId[], share: number): boolean {
+  let n = 0, inside = 0;
+  for (const m of men) {
+    const s = state.soldier.get(m), t = state.transform.get(m);
+    if (!s || !t || !isAble(s) || s.mount !== undefined) continue;
+    n++;
+    if (indoorAt(ctx, t.x, t.y) >= 0) inside++;
+  }
+  return n > 0 && inside >= share * n;
 }
 
 function radioFrom(state: SimState, uid: EntityId, key: string, events: EventSink): void {

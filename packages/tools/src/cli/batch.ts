@@ -12,6 +12,7 @@ import { getScenario, loadData } from "../scenarios";
 import { withoutMp, withoutRecovery } from "@tcs/scenario";
 import { buildingsMarkdown, buildingsTally, type BuildingsTally } from "../buildings";
 import { lossTally } from "../vehicle-losses";
+import { breaksMarkdown, breaksTally, type BreakRow } from "../breaks";
 
 const args = parseArgs(process.argv.slice(2));
 const timeOfDay = parseTimeOfDay(args["time"]);
@@ -50,6 +51,8 @@ interface Row {
   medical: Record<string, Omit<MedicalSideSummary, "deaths"> & { dowS: number[]; dowAfterH: number[] }>;
   /** Orders to fire at protected people refused (owner Q-7). */
   refused: Record<string, number>;
+  /** Review step 6 (verification): the first direct round, each side's first man down (s) and every break (tools/src/breaks.ts). */
+  firstShotS: number | null; firstCasualtyS: Record<string, number>; breaks: BreakRow[];
   seed: number; durationS: number; endReason: string; orders: number; hash: string; casualties: Record<string, number>; prisoners: Record<string, number>; wallMs: number; winner: string | null; scores: Record<string, number>;
   /** Vehicles (M7.2): lost (destroyed or abandoned) and immobilised per side; game time of each side's first dismount, s (null = none). */
   vehiclesLost: Record<string, number>; vehiclesImmobilised: Record<string, number>; firstDismountS: Record<string, number | null>;
@@ -146,6 +149,7 @@ for (let i = 0; i < runs; i++) {
   const sideOfSoldier = (sim: Sim, id: number) => sim.state.identity.get(id)?.side;
   const treated = (id: number) => rec.firstTreated[String(id)];
   const houses = buildingsTally(input);
+  const brk = breaksTally();
   const carers: Record<string, { needed: number; firstCareS: number[]; maxComrades: number; diedFast: number }> = { blue: { needed: 0, firstCareS: [], maxComrades: 0, diedFast: 0 }, red: { needed: 0, firstCareS: [], maxComrades: 0, diedFast: 0 } };
   const gone = new Set<number>();
   const needSince = new Map<number, { tick: number; side: string }>(); // casualty -> tick he first needed care, his side
@@ -191,13 +195,14 @@ for (let i = 0; i < runs; i++) {
   const r = runBattle(input, {
     controllers: ctls,
     onEvents: (ev) => {
-      pending = ev; houses.onEvents(ev);
+      pending = ev; houses.onEvents(ev); brk.onEvents(ev);
       for (const e of ev) if (e.kind === "protection.recognised") { const p = prot[e.side] ??= { marked: 0, carrying: 0, atPoint: 0, markedM: [] }; if (e.marked) { p.marked++; p.markedM.push(e.rangeM); } if (e.carrying) p.carrying++; if (e.atPoint) p.atPoint++; }
     },
     onTick: (sim) => {
       simRef = sim;
       foldTanks(sim, pending);
       houses.onTick(sim);
+      brk.onTick(sim);
       recordEvents(rec, pending, sim.state, input.catalog);
       pending = [];
       // Life-threatening needs care can answer, and deaths after one (M10.3b), once a second, care on or off.
@@ -261,6 +266,7 @@ for (let i = 0; i < runs; i++) {
       return [side, { ...rest, dowS: deaths.filter((x) => !x.after).map((x) => x.afterS), dowAfterH: deaths.filter((x) => x.after).map((x) => Math.round(x.afterS / 360) / 10) }];
     })),
     refused: perSide((x) => x.conduct.refused),
+    firstShotS: brk.firstShotS(), firstCasualtyS: brk.firstCasualtyS, breaks: brk.breaks,
     seed, durationS: r.durationSeconds, endReason: r.endReason, orders: r.orders.length, hash: r.finalStateHash,
     casualties: Object.fromEntries(r.sides.map((s) => [s.side, s.wounded + s.killed])),
     prisoners: Object.fromEntries(r.sides.map((s) => [s.side, s.surrendered + s.captured])),
@@ -489,6 +495,8 @@ const md = [
     return `| ${r.seed} | ${r.winner ?? "draw"} | ${both((x) => Object.values(x.fired ?? {}).reduce((a, b) => a + b, 0))} | ${both((x) => (x.roundsDelivered ?? 0) + (x.roundsVehicle ?? 0) + (x.roundsRestocked ?? 0) + (x.roundsOffMap ?? 0))} | ${both((x) => x.takenCasualty ?? 0)} | ${both((x) => x.dryEnd ?? 0)} | ${both((x) => x.requests ?? 0)} |`;
   }),
   "",
+  ...breaksMarkdown(rows),
+  "",
   "| seed | duration s | end | winner | score blue/red | orders | casualties blue/red | hash |",
   "|---:|---:|---|---|---|---:|---|---|",
   ...rows.slice(0, 20).map((r) => `| ${r.seed} | ${r.durationS.toFixed(0)} | ${r.endReason} | ${r.winner ?? "draw"} | ${r.scores["blue"] ?? 0}/${r.scores["red"] ?? 0} | ${r.orders} | ${r.casualties["blue"] ?? 0}/${r.casualties["red"] ?? 0} | \`${r.hash}\` |`),
@@ -498,4 +506,5 @@ const base = join(dir, `batch-${name}${noInteriors ? "-no-interiors" : ""}${noMe
 writeFileSync(`${base}.md`, md + "\n");
 writeFileSync(`${base}.json`, JSON.stringify({ name, runs, seconds, rows }, null, 2));
 console.log(md.split("\n").slice(0, 21).join("\n"));
+console.log(["", ...breaksMarkdown(rows), "", "| seed | duration s | end | winner | casualties blue/red | small arms blue/red |", "|---:|---:|---|---|---|---|", ...rows.map((r) => `| ${r.seed} | ${r.durationS.toFixed(0)} | ${r.endReason} | ${r.winner ?? "draw"} | ${r.casualties["blue"] ?? 0}/${r.casualties["red"] ?? 0} | ${r.spent["blue"]?.smallArms ?? 0}/${r.spent["red"]?.smallArms ?? 0} |`)].join("\n"));
 console.log(`\nWrote ${base}.md and .json`);

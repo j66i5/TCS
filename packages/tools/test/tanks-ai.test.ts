@@ -330,7 +330,11 @@ describe("the commander's tanks (M7.6b)", () => {
       expect(tm.posts.length).toBeGreaterThan(0);
       // The attack comes from the east (red): behind = west of the main objective (along the expected front).
       for (const p of tm.posts) expect(main.x - p[0]).toBeGreaterThanOrEqual(TANKS.defenceBehindM * 0.8);
-      const t = r.sim.state.transform.req(r.sim.state.unit.get(c)!.vehicle!);
+      // (A crew that has bailed out by now has no vehicle any more: with review step 6 this seed's fight goes
+      // differently and one carrier is shot out at 87 s. Its siting above still counts.)
+      const vid = r.sim.state.unit.get(c)!.vehicle;
+      if (vid === undefined) return;
+      const t = r.sim.state.transform.req(vid);
       if (hypot2(t.x - at0[i]!.x, t.y - at0[i]!.y) > 5) moved++;
     });
     expect(moved).toBeGreaterThan(0);

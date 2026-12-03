@@ -252,7 +252,11 @@ small puff. What happens when a bullet meets a man is described under "Getting h
 
 ## Shooting
 
-A soldier's rifle holds one magazine; his other magazines are items in his load. A **fire order** names a point.
+A soldier's rifle holds one magazine; his other magazines are items in his load. A **fire order** names a point. A
+unit ordered to fire at a place **spreads its fire** (review step 6): each man takes one of the enemies he knows
+within 30 m of the place, the first man the first, the second the next, and so on round, so every known enemy there
+has rounds coming at him; a man who knows of nobody there fires at the place itself. Tapping an enemy still
+puts every rifle on that one man, and an order to a single soldier is his alone.
 Each man of the unit turns to it and fires at the rate the range calls for: aimed single shots every 2–3
 seconds beyond about 100 m, about a shot a second closer, short bursts inside 30 m. Every shot takes one round
 out of the magazine in his weapon. When it is empty he changes it (about 3 seconds) and keeps the empty one;
@@ -1100,7 +1104,9 @@ From it follow his **states**, each with a margin so that nobody flickers betwee
 
 - **shaken** below 60 % (steady again at 70 %): fires at 0.7 the rate and aims worse;
 - **pinned** when suppression reaches his quality's level (conscripts sooner, veterans later, sooner when shaken), or
-  below 40 % while under fire: flat, does not move, fires a third as often;
+  below 40 % while under fire: flat, does not move, fires a third as often. **Heads stay down** (review step 6): he
+  gets up again only once no round has come near him for 4 s — 8 s when he lies behind cover (a wall, a building, a
+  fighting position), where staying down costs him nothing. One round every few seconds close to him keeps him down;
 - **panicked** below 25 % (a little earlier or later by his nerve; at least 20 s, until he is back at 40 %): he does
   not fire. Under heavy fire or with an enemy close he cowers where he is; otherwise he **runs back** 50-150 m from the
   enemy he knows and lies down there.
@@ -1110,14 +1116,33 @@ exposed) with the worst-off man within 30 m — panicked, pinned with low morale
 up to half (more for a good leader, less under fire); a runner stops. Each man at most once in 30 s. Without a leader a
 man recovers on his own, more slowly.
 
-Every second each **unit** gets a morale value (the mean of its men) and a state: shaken, pinned, or **broken** when
-half its able men have panicked or its morale stays below 22 % for 20 s — but never in its first two minutes under fire
-(counted from the first time its own men are fired on) unless it has lost half its men, and never within two minutes
-of rallying. Each man counts once as a loss however often he is hit (down, then dead, or down, then a prisoner); a man
-who comes round counts no more. Squads can break on their own (they run back about 150 m and rally once nothing has
-been fired at their own men for 30 s, or sooner when the platoon leader comes over once they have stopped running:
-8 s); the platoon breaks — and loses the battle — when half its men panic or half its squads have broken, and only
-after losing 30 % of its men (40 % for a defending platoon). Men of a squad that has already broken do not count again
+Every second each **unit** gets a morale value (the mean of its men) and a state: shaken, pinned, or **broken**. A
+unit on foot breaks in one of four ways (review step 6 and its verification fixes; every number is data):
+- **Panic that lasts.** Half its able men panicked without a gap until a time has run out. The time is 45 s; it is
+  shorter the more men the unit has lost (37 s with a quarter down, 30 s with half down) and it runs up to twice as
+  fast the lower the unit's mean morale is (at the plain rate with the mean at 60 %, twice as fast at 22 % or below).
+  The count starts again whenever fewer than half are panicked, for example because the leader rallied a man.
+- **Morale on the floor.** Its mean morale below 22 % for 20 s.
+- **Sudden heavy loss.** Half its men lost inside one minute and half the rest panicked: it breaks at once.
+- **Its squads have gone.** Half its squads broken, at least half of its other men shaken (panicked, or their morale
+  below 60 %), and that for a minute. A squad still in good order fights on, and its platoon with it; a vehicle
+  crew, in its vehicle or bailed out, is no squad for this count.
+
+Three things make the first two take longer, each multiplying the time: **nobody lost yet** (four times: fire alone
+holds men down, it seldom makes a whole squad run), **the leader still in hand** (able, neither panicked nor routed:
+one and a half times) and **a held building** (at least half its men indoors: three times). So an unhurt squad in the
+open with its leader steady needs two and a quarter to four and a half minutes of unbroken panic, a squad with two of six men down
+and its leader among the panicked about 17-35 s. A unit never breaks within two minutes of rallying. **A crew in its
+vehicle is not broken by these rules** (it reverses out or bails out by its own); once bailed out it is a unit on foot
+like any other. Until review step 6 a unit could not break in its first two minutes under fire, and then broke on the
+second: that clock is gone. **In a held building** a man also takes a quarter less fear from the same blows, and a
+panicked man indoors cowers where he is instead of running out into the street. Each man counts once as a loss
+however often he is hit (down, then dead, or down, then a prisoner); a man who comes round counts no more. Squads can
+break on their own (they run back about 150 m and rally once nothing has been fired at their own men for 30 s, or
+sooner when the platoon leader comes over once they have stopped running: 8 s); the platoon breaks — and loses the
+battle — by the same four rules, and only after losing 30 % of its men (40 % for a defending platoon). When a platoon
+breaks, every man of it runs, the squads still in order too; a side with nobody left who is neither down nor running
+has lost. Men of a squad that has already broken do not count again
 as panic toward the platoon's half. A unit is outflanked when enemy it or its platoon knows of are spread over more than
 100° around it, or one within 150 m is more than 90° off the main direction. A broken unit of the defence that the
 enemy has outflanked gives up together once an enemy is within 50 m (attackers never: they run). The AI commander no

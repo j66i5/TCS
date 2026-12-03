@@ -33,8 +33,10 @@ Review: `docs/reviews/2026-11-24-game-review.md`, section 9. Details of each ste
 6. **Infantry attack realism**
    - 🟠 **Part 1** (2026-12-02/03, #124) — ordered fire spreads, pinned men stay down, breaks by losses and panic
      instead of the two-minute clock, held buildings. The supported squad attack succeeds in 87 of 150 runs
-     (1 of 20 before). **Target not met:** "the house-clear battle enters a room in most seeds": an attacker gets
-     into a room in 0 of 24 seeds. Riflemen who fire little: measured and explained, not changed (owner decision).
+     (1 of 20 before). **Target met only by the letter** (house clearing, 2026-12-03): "the house-clear battle
+     enters a room in most seeds": a room is entered in 28 of 48 seeds (0 of 24 before; 7 of 16 on seeds 1-16),
+     every time after the able defenders had left the house: a held house is still never cleared. Riflemen who
+     fire little: measured and explained, not changed (owner decision).
    - 🔨 **Part 2** — fragment and air-burst calibration, concealment of a laid ambush, radio leftovers.
      Started, set aside unfinished and unreviewed on the local branch `claude/infantry-realism-part2-wip`. That
      work also begins on roofs with a real thickness, which the owner has not decided yet (balance pass 6,
@@ -65,7 +67,7 @@ list.
 | Sight realism | re-acquisition 30 % (defence), 15 % (attack) | 17.5 %; 10.8 % | 2026-11-16 "Sight realism: review fixes": "goal 30 %: further off" | |
 | M12 campaign (M12.4) | operations succeed in 30-70 % for the player, AI on both sides | Germany 100 %, Russia 0 % (test faction against itself 58 %) | 2026-11-20 "M12.4": "**The 30-70 % band is met for xf only**" | 2026-11-26, after balance pass 6: Germany 2 of 4, Russia 0 of 4 |
 | Review step 4, balance pass 6 | Germany against Russia closer to even; both as the player in 30-70 % | Germany 22 of 36 mounted battles (61 %); Russia as the player 0 of 4 operations | 2026-11-26 "Balance pass 6 part 2": "not measurably closer to even than before the pass"; "Russia as the player is not" (inside 30-70 %); "Balance pass 6: verification fixes": "The mounted battle is not closer to even (... the stated goal)" | |
-| Review step 6 part 1, house-clear showcase | "the house-clear battle enters a room in most seeds" | an attacker in a room in 0 of 24 seeds | 2026-12-02 "Review step 6 ... part 1": "is **not met**"; "Verification fixes (2026-12-03)": "0 of 16 ... (0 of 24 over seeds 1-24)" | owner decision open |
+| Review step 6 part 1, house-clear showcase | "the house-clear battle enters a room in most seeds" | a room entered in 28 of 48 seeds (58 %; 7 of 16, 12 of 16, 9 of 16), never with an able defender inside; 0 of 24 before | 2026-12-02 "Review step 6 ... part 1": "is **not met**"; 2026-12-03 "House clearing: the attack gets inside" and its "Verification fixes": "met by the letter" | met by the letter; clearing a held house is not shown: owner decision open (the defender's siting) |
 
 ## Stage A — foundations
 

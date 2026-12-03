@@ -4,11 +4,23 @@
  */
 import { describe, expect, it } from "vitest";
 import { assaultGoesOn, lossesBreakOff, objectiveHouse, supportDistance } from "@tcs/ai";
-import { createSim, hypot2, indoorAt, isAble, runBattle, type BattleInput, type Order } from "@tcs/sim";
+import { createSim, hypot2, indoorAt, isAble, ownNearFire, runBattle, type BattleInput, type Order } from "@tcs/sim";
 import { getScenario, loadData } from "../src/scenarios";
 
 const data = loadData();
 const sc = getScenario("house-clear");
+/** The same battle with one key of the commander's attack data taken out. */
+function withoutKey(input: BattleInput, key: "supportStartMarginM" | "objectiveHouseFirst" | "clearHoldMaxS"): BattleInput {
+  const attack = { ...input.catalog.behaviour.commander!.attack };
+  delete attack[key];
+  return { ...input, catalog: { ...input.catalog, behaviour: { ...input.catalog.behaviour, commander: { attack } } } };
+}
+/** The same battle with the clearing drill's safety rules taken out (second check 2026-12-03: the drill before). */
+function withoutSafe(input: BattleInput): BattleInput {
+  const drills = { ...input.catalog.behaviour.drills };
+  delete drills.clearSafe;
+  return { ...input, catalog: { ...input.catalog, behaviour: { ...input.catalog.behaviour, drills } } };
+}
 /** The same battle with the commander's attack data taken out (the rules before). */
 function without(input: BattleInput): BattleInput {
   const behaviour = { ...input.catalog.behaviour };
@@ -68,6 +80,47 @@ describe("the rules alone", () => {
   });
 });
 
+/** One whole battle (~5 s): red's orders, the first red man in the objective's house (s), the commander's phase
+ *  10 s after the objective first changed hands with a clearing drill running, orders that would have ended a
+ *  drill, red's hits on its own men. */
+function battle(input: BattleInput) {
+  const ob = input.rules.objectives[0]!;
+  const ctls = sc.controllers!(input), red = ctls.find((c) => c.side === "red")!;
+  const think = red.think.bind(red);
+  const orders: Order[] = [], endingOrders: Order[] = [];
+  let drillingAt: number[] = [], houseId = -1;
+  red.think = (view, tick) => {
+    const os = think(view, tick);
+    const drilling = [...view.unit.entries()].filter(([, u]) => u.side === "red" && u.drill?.kind === "clear").map(([id]) => id);
+    drillingAt = drilling;
+    const tops = new Set([...view.unit.entries()].filter(([, u]) => u.side === "red" && u.parent === null).map(([id]) => id));
+    for (const o of os) {
+      orders.push(o);
+      // (Orders that would end a drill: anything but fire calls and rules to the platoon or the drilling squad.)
+      if (drilling.length > 0 && (tops.has(o.target) || drilling.includes(o.target)) && o.kind !== "callFire" && o.kind !== "rules" && o.kind !== "fire" && o.kind !== "grenade") endingOrders.push(o);
+    }
+    return os;
+  };
+  let firstIn = -1, flipTick = -1, phaseAfter = "", ownHits = 0, sim: ReturnType<typeof createSim> | null = null;
+  runBattle(input, {
+    controllers: ctls,
+    onEvents: (ev) => { for (const e of ev) if (sim && e.kind === "hit" && sim.state.identity.get(e.owner)?.side === "red" && sim.state.identity.get(e.target)?.side === "red") ownHits++; },
+    onTick: (s) => {
+      sim = s;
+      const st = s.state;
+      if (st.tick % 30 !== 0) return;
+      const bi = indoorAt(s.ctx, ob.x, ob.y);
+      houseId = s.ctx.map.buildings[bi]!.id;
+      if (firstIn < 0) for (const [id, i] of st.identity.entries()) { const t = st.transform.get(id); if (i.side === "red" && t && isAble(st.soldier.req(id)) && indoorAt(s.ctx, t.x, t.y) === bi) { firstIn = st.tick / 60; break; } }
+      if (flipTick < 0 && st.objectives[0]!.holder === "red" && drillingAt.length > 0) flipTick = st.tick;
+      // (10 s later: two of the commander's looks have passed since it saw the objective held.)
+      if (flipTick >= 0 && phaseAfter === "" && st.tick >= flipTick + 600) phaseAfter = (red.saveState!() as { phase: string }).phase;
+    },
+  });
+  return { orders, endingOrders, firstIn, flipTick, phaseAfter, ownHits, houseId, memory: red.saveState!() };
+}
+const assaultsOf = (orders: Order[]) => orders.filter((o): o is Extract<Order, { kind: "assault" }> => o.kind === "assault");
+
 describe("in the house-clear scenario", () => {
   /** Red's first orders to move (tick 0): how far from the objective each ends. */
   function firstMoves(input: BattleInput): number[] {
@@ -90,59 +143,92 @@ describe("in the house-clear scenario", () => {
     expect(sc.build(data, 1, 60).rules.victory).toEqual({ casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false });
   });
 
-  // One whole battle (seed 14: the defender breaks early and the attack comes on; ~5 s).
+  // Seed 14: the defender breaks early and the attack comes on.
   const input = sc.build(data, 14, 480);
-  const ob = input.rules.objectives[0]!;
-  const ctls = sc.controllers!(input), red = ctls.find((c) => c.side === "red")!;
-  const think = red.think.bind(red);
-  const orders: Order[] = [];
-  let drillingAt: number[] = [], sim0: ReturnType<typeof createSim> | null = null;
-  const platoonOrdersInDrill: Order[] = [];
-  red.think = (view, tick) => {
-    const os = think(view, tick);
-    const drilling = [...view.unit.entries()].filter(([, u]) => u.side === "red" && u.drill?.kind === "clear").map(([id]) => id);
-    drillingAt = drilling;
-    const tops = new Set([...view.unit.entries()].filter(([, u]) => u.side === "red" && u.parent === null).map(([id]) => id));
-    for (const o of os) {
-      orders.push(o);
-      // (Orders that would end a drill: anything but fire calls and rules to the platoon or the drilling squad.)
-      if (drilling.length > 0 && (tops.has(o.target) || drilling.includes(o.target)) && o.kind !== "callFire" && o.kind !== "rules" && o.kind !== "fire" && o.kind !== "grenade") platoonOrdersInDrill.push(o);
-    }
-    return os;
-  };
-  let firstIn = -1, heldWhileDrill = false, phaseThen = "";
-  runBattle(input, {
-    controllers: ctls,
-    onTick: (s) => {
-      sim0 = s;
-      const st = s.state;
-      if (st.tick % 30 !== 0) return;
-      const bi = indoorAt(s.ctx, ob.x, ob.y);
-      if (firstIn < 0) for (const [id, i] of st.identity.entries()) { const t = st.transform.get(id); if (i.side === "red" && t && isAble(st.soldier.req(id)) && indoorAt(s.ctx, t.x, t.y) === bi) { firstIn = st.tick / 60; break; } }
-      if (st.objectives[0]!.holder === "red" && drillingAt.length > 0 && !heldWhileDrill) { heldWhileDrill = true; phaseThen = (red.saveState!() as { phase: string }).phase; }
-    },
-  });
+  const now = battle(input);
 
   it("every assault red orders names the objective's house (the clearing drill), none goes at the bare point", () => {
-    const bid = input.map.buildings[indoorAt(sim0!.ctx, ob.x, ob.y)]!.id;
-    const assaults = orders.filter((o): o is Extract<Order, { kind: "assault" }> => o.kind === "assault");
+    const assaults = assaultsOf(now.orders);
     expect(assaults.length).toBeGreaterThan(0);
-    for (const o of assaults) expect(o.building).toBe(bid);
+    for (const o of assaults) expect(o.building).toBe(now.houseId);
   });
 
   it("the objective changing hands does not end the drill: the commander stays in its assault and sends the platoon no order", () => {
-    expect(heldWhileDrill).toBe(true);
-    expect(phaseThen).toBe("assault");
-    expect(platoonOrdersInDrill).toEqual([]);
+    expect(now.flipTick).toBeGreaterThan(0);
+    expect(now.phaseAfter).toBe("assault");
+    expect(now.endingOrders).toEqual([]);
   });
 
   it("a man of the attack gets into the house", () => {
-    expect(firstIn).toBeGreaterThan(0);
-    expect(firstIn).toBeLessThan(480);
+    expect(now.firstIn).toBeGreaterThan(0);
+    expect(now.firstIn).toBeLessThan(480);
   });
 
   it("the commander's memory stays plain data", () => {
-    const m = red.saveState!();
-    expect(JSON.parse(JSON.stringify(m))).toEqual(m);
+    expect(JSON.parse(JSON.stringify(now.memory))).toEqual(now.memory);
   });
+
+  // Second check 2026-12-03: the same battle with one rule taken out each time (what each rule does, shown).
+  it("without clearHoldMaxS the commander goes to 'hold' when the objective changes hands, its order ends the drill and nobody gets in", () => {
+    const b = battle(withoutKey(input, "clearHoldMaxS"));
+    expect(b.flipTick).toBeGreaterThan(0);
+    expect(b.phaseAfter).toBe("hold");
+    expect(b.endingOrders.length).toBeGreaterThan(0);
+    expect(b.firstIn).toBe(-1);
+  });
+
+  it("without objectiveHouseFirst the assault is not sent to clear the objective's house, and nobody gets in", () => {
+    const b = battle(withoutKey(input, "objectiveHouseFirst"));
+    const assaults = assaultsOf(b.orders);
+    expect(assaults.length).toBeGreaterThan(0);
+    expect(assaults.some((o) => o.building !== b.houseId)).toBe(true);
+    expect(b.firstIn).toBe(-1);
+  });
+});
+
+describe("the clearing squad does not hit its own men (second check 2026-12-03, drills.clearSafe)", () => {
+  it("the data has the rules", () => {
+    expect(sc.build(data, 1, 60).catalog.behaviour.drills.clearSafe).toEqual({ fragM: 15, slackM: 0.8, waitS: 6, asideM: [1.5, -1.5, 3, -3, 4.5, -4.5], fireOwnM: 1.2, fireBeyondM: 12 });
+  });
+
+  it("entry fire: a man of his side near the line holds it, on his floor or the one below; beside it or behind him does not", () => {
+    const input = sc.build(data, 1, 60), sim = createSim(input), st = sim.state;
+    const red = [...st.identity.entries()].filter(([, i]) => i.side === "red").map(([id]) => id).sort((a, b) => a - b);
+    const a = red[0]!, b = red[1]!;
+    // (Everybody else far away: only these two matter.)
+    red.slice(2).forEach((m, k) => { const t = st.transform.req(m); t.x = 50 + k * 5; t.y = 50; t.z = 0; });
+    const ob = input.rules.objectives[0]!;
+    const place = (m: number, x: number, y: number, z: number) => { const t = st.transform.req(m); t.x = x; t.y = y; t.z = z; };
+    place(a, ob.x, ob.y, 2.8);
+    // He fires 6 m east at a man's middle on his own floor.
+    const fire = () => ownNearFire(sim.ctx, st, a, ob.x + 6, ob.y, 2.8 + 0.9);
+    place(b, ob.x + 3, ob.y + 0.3, 2.8);
+    expect(fire()).toBe(true);
+    place(b, ob.x + 3, ob.y + 3, 2.8);
+    expect(fire()).toBe(false);
+    place(b, ob.x - 2, ob.y, 2.8);
+    expect(fire()).toBe(false);
+    // (Past the point, within fireBeyondM: rounds that miss go on.)
+    place(b, ob.x + 12, ob.y, 2.8);
+    expect(fire()).toBe(true);
+    // (The floor below, straight under the line: clear of it by a storey.)
+    place(b, ob.x + 3, ob.y, 0);
+    expect(fire()).toBe(false);
+    // (Aimed down at the ground floor: the man there is in the line; the fire system's own check skipped another floor.)
+    expect(ownNearFire(sim.ctx, st, a, ob.x + 3, ob.y, 0.5)).toBe(true);
+    // (Without the rules: never.)
+    const plain = createSim(withoutSafe(input));
+    expect(ownNearFire(plain.ctx, st, a, ob.x + 3, ob.y, 0.5)).toBe(false);
+  });
+
+  // Two battles in which the drill went through the house and hit its own men before (seeds 53 and 55, 600 s).
+  for (const seed of [53, 55]) {
+    it(`house-clear seed ${seed}: the attack gets in and red hits none of its own men; without the rules it did`, () => {
+      const input = sc.build(data, seed, 600);
+      const now = battle(input), before = battle(withoutSafe(input));
+      expect(now.firstIn).toBeGreaterThan(0);
+      expect(now.ownHits).toBe(0);
+      expect(before.ownHits).toBeGreaterThan(0);
+    });
+  }
 });

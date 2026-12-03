@@ -411,7 +411,13 @@ function stepDrill(ctx: SimContext, state: SimState, uid: EntityId, u: Unit, eve
   if (all.length === 0) { u.drill = null; return; }
   // A house clearing past its bounds (M7.5e): stacking, throwing, going in room by room.
   if (d.kind === "clear" && d.stage !== undefined) {
-    stepClear(ctx, state, u, d, events, (m, at) => fireOnPosition(ctx, state, m, at, true, true), (key) => radio(state, uid, key, events));
+    stepClear(ctx, state, u, d, events, (m, at) => {
+      fireOnPosition(ctx, state, m, at, true, true);
+      // (Second check 2026-12-03, `clearSafe`: at the room's own floor, not at the ground under it, and at a man's
+      // middle: aimed at knee height from a few metres the rounds went on down through the floor.)
+      const ft = state.fire.get(m);
+      if (ft !== undefined && ft.contact === undefined && at.z !== undefined && D.clearSafe !== undefined) ft.heightM = at.z + ctx.catalog.shooting.fire.aimPointHeightM;
+    }, (key) => radio(state, uid, key, events));
     return;
   }
   // Covering men with no shot (no task left: his man went down; no line; a comrade in it) look for another one

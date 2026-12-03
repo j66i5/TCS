@@ -2615,8 +2615,12 @@ position from the start line the whole time, a little under 6 attacks in 10
 succeed (87 of 150), usually because the defenders break. Before step 6 the supported attack succeeded in 1 run of
 20: the squads broke on a two-minute clock. Bound lengths come from the faction's doctrine (`boundM` 16 m,
 `finalAssaultM` 25 m), the same for both sides for now. The **house-clear** showcase (two squads against one in a
-house) now gets an attacker into the house in 19 of 32 battles (0 before), each time after the able defenders had
-left it; a clearing against a held house is still not shown (DECISIONS 2026-12-03, "the attack gets inside").
+house) gets an attacker into the house in 30 of 48 battles (0 before the house-clearing work of 2026-12-03), each
+time after the able defenders had left it; a clearing against a held house is still not shown. In the house the
+squad looks after its own men: no grenade goes into a room while a comrade is within its reach (a floor is no
+cover; through a doorway the reach is 15 m), the men in reach are sent out of it first, and a man going in holds
+his fire while a comrade is near his line, on any floor. Its hits on its own men fell from 55 to 10 in 48 battles
+(DECISIONS 2026-12-03, "the attack gets inside" and its verification fixes).
 
 In the platoon battle (two platoons attacking one dug-in platoon; the numbers are those of the balance pass of
 2026-11-13, `docs/research/inf-assault.md`, and were not measured again for this page after the morale, sight
@@ -2690,7 +2694,7 @@ You tap the map at a point 200 m east and 90 m south of the map corner, with the
   real phone has never been measured (only on a slowed-down desktop browser). Both are part of step 7 of the
   whole-game review.
 - **Targets not met.** Some things are built but miss the target the plan set for them; ROADMAP lists them. On this
-  page: the house-clear battle reaches the house in about six of ten runs and never against defenders still inside, a laid ambush is often sprung early by enemy vehicles that see
+  page: the house-clear battle gets into the house in about six of ten runs and never against defenders still inside, a laid ambush is often sprung early by enemy vehicles that see
   the men from far off, and Russia as the player loses its campaign operations against Germany.
 - **Speed tests with little room.** Spotting at full load (with and without smoke) and 30 vehicles moving have the
   least room above their floors: 14 to 49 % on the test machines of 2026-11-18 to 11-26. A slowdown smaller than

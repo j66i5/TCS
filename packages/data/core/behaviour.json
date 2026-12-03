@@ -304,7 +304,22 @@
     "clearEntrySeenM": 40,
     "clearKnownS": 60,
     "clearMoveAwayM": 12,
-    "clearStackNearM": 8
+    "clearStackNearM": 8,
+    "clearSafe": {
+      "fragM": 15,
+      "slackM": 0.8,
+      "waitS": 6,
+      "asideM": [
+        1.5,
+        -1.5,
+        3,
+        -3,
+        4.5,
+        -4.5
+      ],
+      "fireOwnM": 1.2,
+      "fireBeyondM": 12
+    }
   },
   "surrender": {
     "stepSeconds": 1,

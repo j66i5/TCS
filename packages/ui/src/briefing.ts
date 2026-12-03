@@ -145,7 +145,8 @@ export function briefingModel(input: BattleInput, playerSide: string, start: For
   if (rules.victory?.endOnDefeat) ends.push({ key: "brief.ends.broken" });
   const be = input.catalog.behaviour.battleEnd;
   if (rules.victory?.decided === true && be) {
-    ends.push({ key: "brief.ends.spent", params: { share: Math.round(be.spentShare * 100), forS: be.spentForS, noticeS: be.noticeS } });
+    // (House clearing 2026-12-03: `spent` false switches that end off for the battle.)
+    if (rules.victory.spent !== false) ends.push({ key: "brief.ends.spent", params: { share: Math.round(be.spentShare * 100), forS: be.spentForS, noticeS: be.noticeS } });
     if (rules.objectives.length > 0) ends.push({ key: "brief.ends.decided", params: { quietMin: min(be.quietS), noticeS: be.noticeS } });
     ends.push({ key: "brief.ends.claim" });
   }

@@ -298,6 +298,7 @@ const AFTER_TICKS = 20;
 export function grenadeReactionSystem(ctx: SimContext, state: SimState, events: EventSink): void {
   const G = ctx.catalog.shooting.grenades;
   if (G.reactRadiusM <= 0) return;
+  const CS = ctx.catalog.behaviour.drills.clearSafe, CSM = ctx.catalog.behaviour.drills.clearOfM;
   const list = events.events;
   for (let k = 0; k < list.length; k++) {
     const e = list[k]!;
@@ -310,6 +311,13 @@ export function grenadeReactionSystem(ctx: SimContext, state: SimState, events: 
       const d = hypot2(t.x - e.x, t.y - e.y);
       if (d > G.reactRadiusM) continue;
       if (isGuiding(state, id)) continue; // (M9.3b: a gunner guiding a missile stays at his sight)
+      // (Second check 2026-12-03, `clearSafe`: a man of a squad clearing a house, on his way out of the reach of its
+      // own grenade (the drill sent him: behind a wall, into a cleared room), goes on; running straight from it and
+      // diving kept him in line with the doorway it was thrown through.)
+      if (CS !== undefined && (state.mover.get(id)?.waypoints.length ?? 0) > 0) {
+        const dr = state.unit.get(state.identity.get(id)?.unit ?? -1)?.drill;
+        if (dr?.kind === "clear" && dr.stage === "wait" && dr.aimAt !== undefined && hypot2(dr.aimAt[0] - e.x, dr.aimAt[1] - e.y) < CSM) continue;
+      }
       // Already getting away from one: only a nearer threat changes his mind (a second grenade, or the same
       // one rolling toward him); in any case he stays down until the later burst is over.
       const cur = s.evade;

@@ -12366,4 +12366,137 @@ Tried and not kept (same 32 seeds, final code otherwise):
 battle), `battle-end` (the `spent` switch), `lab-house`, `scenario-house-clear`, `commander-clear`, `commander`,
 `attack-d4a`, `architecture`, `scenario-platoon`, `fixture-faction`, the data package, and eight more commander
 files (night, fallback, house re-site, re-acquire, fires, siting, hold, defence posts). Not run: the whole
-`npm test`, the timing tests, the browser checks.
+`npm test`, the timing tests, the browser checks. The golden replay test failed on this commit (12 replays, the
+catalog fingerprint): fixed in the verification commit below.
+
+### Verification fixes (2026-12-03)
+
+Two independent checkers went over the commit above on fresh seeds (41-56) and line by line. They confirmed its
+numbers (9 of 16 in the house on their seeds, no winner changed in the other battles, save and load identical, no
+speed change) and found three things to fix. All three are fixed here.
+
+**The planned "return fire toward its source" half does not exist.** The task named two commits; there was one. No
+such commit is on any branch. The open owner question "Riflemen fire little" in STATE stands as it was.
+
+**What a player will notice.**
+- **A squad clearing a house no longer shoots and blows up its own men.** Before, it hit its own men 55 times in 48
+  showcase battles (3 men put down); now 10 times, nobody put down. It throws about as many grenades as before
+  (186 against 202).
+- A grenade is not thrown into a room while a comrade is within its reach: the men in reach are sent out of it
+  first, and if one cannot move (wounded, pinned) the room is entered without a grenade.
+- A man going in holds his fire while a comrade is close to his line, also one on the floor above or below.
+
+**1. The clearing squad hit its own men (major).** The drill itself predates this branch; the branch is what first
+brought real battles to it. What happened, from a trace of all 30 hits on seeds 41-56:
+- 12 were rifle and machine-gun rounds in the stage "enter" (and one more in an ordinary fire fight). Entry fire
+  was aimed at the room's middle at ground height, also for a room upstairs: 10 of the 12 went down through the
+  floor into the men below. The fire system's own check looks along the shooter's floor only, and only when a
+  burst starts.
+- 17 were fragments of the squad's own grenades: 7 through the floor (floors are as thin as roofs, 5 cm), 7 into the
+  thrower himself (he ran straight back from the doorway he had thrown through, and so stayed in line with it), 3
+  into men 5-9 m off with an open doorway between.
+
+New optional data block `behaviour.drills.clearSafe` (without it the drill as before; the sim's test catalog has
+none):
+
+| key | value | what it does |
+|---|---:|---|
+| `fragM` | 15 m | a man with an open line to where the grenade is aimed (a doorway, a window) counts as in its reach out to here (before: 6 m, `clearOfM`); on another floor 6 m, the slab is no cover |
+| `slackM` | 0.8 m | the line is also drawn from this far to each side of the aim: a grenade rolls |
+| `waitS` | 6 s | the throw waits this long for the men sent out of its reach; then, or at once when a man in reach cannot move or is not of the squad, the room is entered without a grenade |
+| `asideM` | 1.5, 3, 4.5 m to either side | where a man outdoors steps to, out of the line from the burst |
+| `fireOwnM` | 1.2 m | entry fire is held while a man of the side is this near its line, on any floor |
+| `fireBeyondM` | 12 m | ... out to this far past the point fired at (rounds that miss go on) |
+
+Also: entry fire is aimed at the room's own floor, at a man's middle (`aimPointHeightM`, 0.9 m); the test of the
+line runs for every round of that fire (`FireTask.closeQuarters`, `ownNearFire` in systems/fire.ts); the thrower
+goes to a place out of the grenade's reach after his throw when his usual step aside is in it; a man already on
+his way out of his own squad's grenade is not made to dive for it (`grenadeReactionSystem`). New state, plain
+data: `Drill.awayTick`, `FireTask.closeQuarters`. Saved and loaded at four ticks inside the throw, wait and enter
+stages (seed 55): the same final hash each time.
+
+House-clear showcase, 48 battles of 900 s (seeds 1-16, 25-40, 41-56):
+
+| | main | the commit above | with these fixes |
+|---|---:|---:|---:|
+| attacker in the house | 0 | 28 | **30** |
+| a room entered | 0 | 26 | **28** |
+| able defenders in the house at entry | – | 0 of 28 | 0 of 30 |
+| red's hits on its own men | 1 (seeds 41-56 only) | 55 in 23 battles | **10 in 7 battles** |
+| red's men put down by them | 0 | 3 | **0** |
+| hand grenades red threw | – | 202 | 186 |
+| winner blue (defender) / red | 24 / 24 | 19 / 29 | 20 / 28 |
+| mean battle length | 465 s | 815 s | 811 s |
+| ran to the time limit | 11 | 21 | 21 |
+
+Per seed set, with these fixes: in the house 7, 13 and 10 of 16; a room entered 7, 12 and 9 of 16.
+
+The 10 hits left: 5 fragments into the thrower himself 5-8 m from the burst behind an inner wall the drill takes for
+cover and the fragments pierce; 3 rounds of the covering half while the others run to the door (stage "stack",
+outdoors, not entry fire); 2 rounds at 146 m in an ordinary fire fight. Not changed.
+
+**2. The test did not show what `clearHoldMaxS` does (major).** True: the old test read the commander's phase in the
+very tick the objective changed hands, and the "do not order a clearing squad to lie down" part was switched on by
+the whole data block, not by the key. Now:
+- That part is switched by `clearHoldMaxS` itself. When some squads are clearing, the order to lie down goes to
+  every other squad, team and crew and to the men directly in the platoon (before: to foot squads only).
+- Measured on the same 48 seeds: with the key an attacker in the house in 30 battles, without it in **0** (the
+  commander goes to "hold", its order ends the drill at the door). The key is kept.
+- `house-attack.test.ts` now plays seed 14 three times: with the data (in the house; phase "assault" 10 s after the
+  objective changed hands; no order that ends the drill), without `clearHoldMaxS` ("hold", such orders, nobody in),
+  without `objectiveHouseFirst` (an assault not at the objective's house, nobody in).
+
+**3. Golden replays (major).** `npm run golden:update` run once; the no-interiors goldens untouched. Every golden
+changes by the catalog fingerprint (two new data blocks). In substance house-clear-s1 changes (red's first orders,
+the end rule), and any golden in which a squad runs the clearing drill's later stages.
+
+**Other battles, main against this branch** (900 s; the checkers' main runs, the branch run again with the fixes):
+
+| scenario, seeds | winners (same on both) | red's / blue's hits on own men, main -> branch | other differences |
+|---|---|---|---|
+| platoon, 41-56 | blue 2, red 14 | blue 14 -> 12 | rounds 1018/475 -> 1033/471; men down 17.4/7.3 -> 17.0/7.4 |
+| platoon-ru, 41-56 | blue 16, red 0 | red 6 -> 6 (the commit above: 10, one man down) | rounds 605/971 -> 613/957; men down 8.7/22.6 -> 8.2/22.5 |
+| platoon-vehicles, 41-44 | blue 2, red 2 | 0 -> 0 | none |
+| kinds lab: attack and defence-counterattack, village, seeds 41-42, 1200 s | blue 4 of 4 | – | same end times; "quiet" flag on all four, on main too |
+
+Not measured: the meeting battle, company size, the campaign batch (the factions' `fightingValue` was tuned on the
+old commander). The commander's rules are general: the objective's point lies in a clearable house for every
+objective in platoon, platoon-vehicles, hold-resupply and counterattack, and for about half in platoon-ru, meeting
+and bench-company.
+
+**Small fixes.** The briefing no longer announces the "side spent" end for a battle that has it switched off
+(`rules.victory.spent` false; test added). The lab `house showcase` has two new columns (red's hits on its own men
+with the men put down, its hand grenades) and a summary line. ROADMAP, HOW_IT_WORKS, STATE and CLAUDE.md brought into line.
+
+**The roadmap target** "the house-clear battle enters a room in most seeds" is **met by the letter**: 28 of 48
+(58 %; 0 of 24 before). It is not met in the sense the review meant: every entry is into a house the able defenders
+had left, and on seeds 1-16 it is 7 of 16. ROADMAP says both.
+
+### Second check (documented, not changed)
+
+- **A held house is still never cleared**, and the defence either collapses or wins outright: the defender breaks
+  in about 6 of 10 battles with 2-5 of its 6 men down; in the others the attacker loses 10-12 of 12 and stays
+  67-187 m out. The defender's siting is an owner question (STATE).
+- **The showcase idles after the house falls.** Mean length 811 s of 900, 21 of 48 to the time limit; in seed 47 red
+  is in the house at 348 s and the battle runs to 900 s. That is the showcase's own end rule (`spent` false,
+  `endOnDefeat` false), not a rule of app battles.
+- **Red fires hundreds of rounds at a defender with no steady man left** (580 direct rounds a battle against 210 on
+  main; seed 42: about 1300 after blue had none). Nobody ran dry. The base of fire is not lifted when the assault
+  squad stacks at the door; no own man was hit by it.
+- **`clearHoldMaxS` details.** The 300 s start again each time the objective is lost and retaken; withdrawal for
+  losses (lost vehicles too) is off for that time; while no squad can clear (the house's retry time, the assault
+  squads broken) the commander stays in "assault" on an objective it holds and may order an assault at the bare
+  point; the move to a second objective waits up to 300 s.
+- **Already on main, unchanged here:** platoon attacks on foot are one-sided (the attacker wins 2 of 16 and 0 of
+  16), about half the attacker's men never fire, the kinds lab's "quiet" flag trips `--strict` on both, blue hits its
+  own men 12-14 times in 16 platoon battles. For review step 6 part 2 or the owner's list.
+
+**Checks.** Typecheck, lint, data lint: no errors. The whole `npm test`, run alone: 1975 passed, 12 failed, all 12
+golden replays on the catalog fingerprint, nothing else; after `npm run golden:update` the golden, architecture and
+changed test files pass (1987 tests in 225 files, 6 skipped as before). Of the 12 goldens only house-clear-s1 has
+other orders (20 -> 29); the other 11 differ by the fingerprint alone, their orders are identical. Tests changed, and
+why: `house-attack.test.ts` (the whole battle now played with and without each rule, the phase read 10 s later, two
+battles for the own-hits rule, `ownNearFire` alone: 17 tests, 12 before), `lab-house.test.ts` (the new columns),
+`briefing.test.ts` (the switched-off end). No test was loosened. Not run: the timing tests (`npm run test:perf`) and
+the browser checks; a checker measured bench and bench-vehicles three times each against main with no difference
+before these fixes, and the new per-round test runs only for entry fire inside a house.

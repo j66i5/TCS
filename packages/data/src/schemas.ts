@@ -509,6 +509,8 @@ export const BehaviourFile = withProv({
     suppressShortM: Num(0, 100), coverTargetM: Num(0, 500), orderSpreadM: Num(0, 500).optional(), laneClearM: Num(0, 50), laneShiftMaxM: Num(0, 100), coverFiredS: Num(0, 60), coverWaitS: Num(0, 600), coverRetaskS: Num(0, 60), sidestep: z.boolean(), sidestepM: z.array(Num(-20, 20)).max(12), coverCandidates: z.number().int().min(1).max(50), suppressIntervalS: Num(0, 60),
     clearEntryMen: z.number().int().min(1).max(20), clearStackOffM: Num(0, 10), clearStackAsideM: Num(0, 10), clearAfterBurstS: Num(0, 30), clearStackWaitS: Num(0, 600), clearThrowWaitS: Num(0, 600), clearRoomS: Num(1, 600), clearTimeoutS: Num(1, 3600), clearMinMen: z.number().int().min(1).max(20),
     clearOfM: Num(0, 50), clearShieldM: Num(0, 50), clearThrowMinM: Num(0, 50), clearAimInM: Num(0, 10), clearStackRankM: Num(0.3, 10), clearThrowAsideM: Num(0, 10), clearEntrySeenW: Num(0, 1000), clearEntrySeenM: Num(0, 500), clearKnownS: Num(0, 600), clearMoveAwayM: Num(0, 100), clearStackNearM: Num(0, 100),
+    /** Second check 2026-12-03: own men kept out of the clearing drill's grenades and entry fire. See BehaviourDef.drills.clearSafe. */
+    clearSafe: z.object({ fragM: Num(0, 100), slackM: Num(0, 10).optional(), waitS: Num(0, 120), asideM: z.array(Num(-20, 20)).max(12), fireOwnM: Num(0, 10), fireBeyondM: Num(0, 50) }).strict().optional(),
     /** The immediate-action contact drill (review 2026-11-24 problem 2); the contact* values are the fallback for a
      *  faction's doctrine of the same names. */
     contact: z.object({

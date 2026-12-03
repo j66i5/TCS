@@ -1949,9 +1949,14 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
               mem.phase = "hold";
               // (A squad still clearing a house keeps its drill: an order to its platoon would end it. One that took the
               // objective's house has just been sited in it, window by window.)
-              const busy = ATK === undefined ? [] : squads.filter((sq) => view.unit.get(sq)?.drill?.kind === "clear" || mem.held?.[String(sq)] !== undefined);
+              // (Second check 2026-12-03: only with `clearHoldMaxS`; everybody else gets the order as before: the other
+              // squads, teams and crews, and the men directly in the platoon.)
+              const busy = (ATK?.clearHoldMaxS ?? 0) > 0 ? squads.filter((sq) => view.unit.get(sq)?.drill?.kind === "clear" || mem.held?.[String(sq)] !== undefined) : [];
               if (busy.length === 0) toAll({ kind: "posture", posture: "prone" });
-              else for (const sq of squads) if (!busy.includes(sq)) order(sq, { kind: "posture", posture: "prone" });
+              else {
+                for (const c of children) if (!busy.includes(c)) order(c, { kind: "posture", posture: "prone" });
+                for (const [, u] of tops) for (const m of u.members) order(m, { kind: "posture", posture: "prone" });
+              }
             }
             break;
           }

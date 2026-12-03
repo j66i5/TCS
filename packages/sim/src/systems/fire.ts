@@ -25,7 +25,7 @@ import type { EventSink, SimEvent } from "../events";
 import { secondsToTicks, staggerFirst, TICK_HZ, type EntityId } from "../ids";
 import { isAble } from "../impair";
 import type { Container } from "../items";
-import { atan2, cos, exp, hypot2, PI, pow, sin, sqrt } from "../math";
+import { atan2, cos, exp, hypot2, hypot3, PI, pow, sin, sqrt } from "../math";
 import { restWithinReach } from "../nav";
 import { navFor } from "../navctx";
 import { indoorAt } from "../interior-nav";
@@ -369,6 +369,37 @@ export function bodyInLine(ctx: SimContext, state: SimState, id: EntityId, tx: n
     if (across >= B.bodyReachM + grow) continue;
     const hb = hbs[os.posture === "standing" ? 0 : os.posture === "crouching" ? 1 : 2]!;
     if (bodyStrikeT(hb, o.x, o.y, bgz, cos(o.heading), sin(o.heading), mx, my, mz, ux * range, uy * range, tz - mz, grow) <= 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Second check 2026-12-03 (`drills.clearSafe`; a fire task marked `closeQuarters`: the entry fire of a house clearing):
+ * would a round from man `m` at (tx, ty), `th` above the ground there, pass within `fireOwnM` of a man of his side
+ * (alive, on foot, on whatever floor), from his muzzle to `fireBeyondM` past the point? Tested for every round:
+ * `friendInLine` looks along his own floor and at the start of a burst only, and in a house the line runs between
+ * floors, the rooms are a few metres deep and the men move through each other's lines within a burst.
+ */
+export function ownNearFire(ctx: SimContext, state: SimState, m: EntityId, tx: number, ty: number, th: number): boolean {
+  const S = ctx.catalog.behaviour.drills.clearSafe;
+  if (S === undefined) return false;
+  const side = state.identity.get(m)?.side, t = state.transform.req(m), s = state.soldier.req(m), P = ctx.catalog.body.postures;
+  const mz = standZ(ctx.map, t) + P[s.posture].muzzleHeightM;
+  const tz = heightAt(ctx.map, tx, ty) + th; // ground: ok (a point fired at; its floor is in `th`)
+  let dx = tx - t.x, dy = ty - t.y, dz = tz - mz;
+  const l = hypot3(dx, dy, dz);
+  if (l < 1e-6) return false;
+  dx /= l; dy /= l; dz /= l;
+  const len = l + S.fireBeyondM;
+  for (const [id, ident] of state.identity.entries()) {
+    if (ident.side !== side || id === m) continue;
+    const os = state.soldier.get(id), o = state.transform.get(id);
+    if (os === undefined || o === undefined || !os.physiology.alive || (isMounted(os) && !onRoof(state, id))) continue;
+    const ox = o.x - t.x, oy = o.y - t.y, oz = standZ(ctx.map, o) + P[os.posture].heightM * 0.5 - mz;
+    const along = Math.min(len, Math.max(0, ox * dx + oy * dy + oz * dz));
+    // (A comrade on his own spot or at his shoulder is beside the muzzle, not in front of it.)
+    if (along < 0.3) continue;
+    if (hypot3(ox - dx * along, oy - dy * along, oz - dz * along) < S.fireOwnM) return true;
   }
   return false;
 }
@@ -720,6 +751,8 @@ export function fireSystem(ctx: SimContext, state: SimState, events: EventSink):
       w.burstLeft = wd.sustained ? wd.sustained.burstRounds : mode === "burst" ? band.burstRounds : 1;
       w.burstIndex = 0;
     }
+    // (Second check 2026-12-03: fire at close quarters, a house being cleared: no round with a man of his side near its line.)
+    if (task.closeQuarters === true && ownNearFire(ctx, state, id, task.x, task.y, task.heightM)) { w.burstLeft = 0; w.nextShotTick = tick + TICK_HZ / 4; continue; }
     shoot(ctx, state, events, id, w, task, mode === "aimed");
     w.burstLeft--;
     w.burstIndex++;

@@ -69,7 +69,8 @@ describe("commander: clearing houses on the way in (M7.5e)", () => {
     const again = battle();
     expect(again.r.orders.length).toBe(r.orders.length);
     expect(JSON.stringify(again.r.orders.slice(-50))).toBe(JSON.stringify(r.orders.slice(-50)));
-  });
+    // A whole second battle: 66 s on a CI runner after review step 6 (the default limit is 60 s).
+  }, 180_000);
 });
 
 /**

@@ -967,7 +967,15 @@ export interface MoraleDef {
   nerve: { mean: number; sd: number; resolvePer: number; panicPer: number };
   fatigue: { from: number };
   states: { shaken: number; unshaken: number; pinnedMorale: number; pinnedMoraleSuppression: number; shakenPinShift: number; unpinGap: number; unpinMorale: number; panic: number; unpanic: number; panicHoldS: number; cowerSuppression: number; cowerEnemyM: number; fleeMinM: number; fleeMaxM: number; fleeSeconds: number; fleeMaxExpansions: number; whyMin: number; unpinQuietS?: number; unpinQuietCoverS?: number };
-  unit: { shakenValue: number; shakenShare: number; pinnedShare: number; brokenPanicShare: number; brokenValue: number; brokenForS: number; minBreakSeconds: number; earlyBreakLossShare: number; brokenSquadShare: number; topBreakLossShare: number; topBreakLossShareDefence: number; flankStepSeconds: number; flankSpanDeg: number; flankRearDeg: number; flankM: number; contactM: number; bondLeaderLost: number; bondUncared: number; bondEvacuated: number; brokenPanicForS?: number; brokenPanicLossFactor?: number };
+  unit: { shakenValue: number; shakenShare: number; pinnedShare: number; brokenPanicShare: number; brokenValue: number; brokenForS: number; minBreakSeconds: number; earlyBreakLossShare: number; brokenSquadShare: number; topBreakLossShare: number; topBreakLossShareDefence: number; flankStepSeconds: number; flankSpanDeg: number; flankRearDeg: number; flankM: number; contactM: number; bondLeaderLost: number; bondUncared: number; bondEvacuated: number; brokenPanicForS?: number; brokenPanicLossFactor?: number;
+    /** Review step 6, verification fixes (each optional; only with `brokenPanicForS`): a unit that has lost nobody
+     *  needs `brokenUnhurtFactor` times as long to break, one whose leader is able and not panicked
+     *  `brokenLeaderFactor` times; the panic time runs faster the lower its mean morale (1 x at `shakenValue`,
+     *  `brokenPanicRateMax` x at `brokenValue`); `brokenSuddenLossShare` of its men lost within
+     *  `shock.rapidWindowS` and half the rest panicked: it breaks at once; half its squads broken breaks it only when
+     *  `brokenSquadRestShare` of its other able men are panicked or below `shakenValue`, and only once that has lasted
+     *  `brokenSquadForS`. */
+    brokenUnhurtFactor?: number; brokenLeaderFactor?: number; brokenPanicRateMax?: number; brokenSuddenLossShare?: number; brokenSquadRestShare?: number; brokenSquadForS?: number };
   rally: { rangeM: number; seconds: number; spacingS: number; minMorale: number; maxSuppression: number; targetBelowMorale: number; shockCut: number; strain: number; squadSeconds: number; squadRangeM: number; squadShare: number; radioSpacingS: number; reliefShowS: number };
   effects: { shakenAimFactor: number };
   /**

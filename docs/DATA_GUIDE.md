@@ -284,6 +284,19 @@ factor: 0.33 = a third); `morale.building` (`damp`: factor on the blows a man in
 he does not run out; `heldShare` / `breakFactor`: a unit with this share of its men indoors needs that many times as
 long to break). Each is optional: without it the sim behaves as before (the sim's test catalog has none).
 
+Review step 6, verification fixes (2026-12-03; game values, low; `morale.unit`, each optional and only read together
+with `brokenPanicForS`): `brokenUnhurtFactor` (a unit that has lost nobody needs this many times as long to break, by
+panic or by low morale: 4), `brokenLeaderFactor` (the same while its leader is able and neither panicked nor routed:
+1.5), `brokenPanicRateMax` (the panic time runs faster the lower the unit's mean morale: 1 x at `shakenValue`, this
+many times at `brokenValue`, a straight line between: 2), `brokenSuddenLossShare` (this share of its men lost within
+`shock.rapidWindowS` and half the rest panicked: it breaks at once: 0.5), `brokenSquadRestShare` (half its squads
+broken breaks a unit only when this share of its other able men are panicked or below `shakenValue`: 0.5) and
+`brokenSquadForS` (and only once that has lasted this long: 60 s; with it no platoon can be swept away by its squads
+within a minute). `morale.building.breakFactor` and the two factors above multiply each other and apply to
+`brokenForS` (the low-morale time) too. Two rules come with `brokenPanicForS` and have no number: a crew in its
+vehicle is never set to broken by the unit rule, and a crew that has bailed out does not count as one of its
+platoon's squads.
+
 ## Add a grenade or launcher round
 
 Two entries in `factions/<id>/ammunition.json`: the munition and one of its fragments.

@@ -11846,6 +11846,12 @@ Attack lab (`npm run lab -- attack`, 20 runs a case, Germany and Russia attackin
 | the same — after | 3 of 20 | attacker broke 6, lost half 11 | 3.0 | 0.8 | 37 | 125 |
 | two squads, one supporting by fire — before | 1 of 20 | attacker broke 16 (8 at 123-126 s), lost half 2, time 1 | 2.5 | 0.6 | 177 | 861 |
 | the same — after | **12 of 20** | defender broke 10, lost half 2; attacker broke 5 (45-352 s), lost half 3 | 1.3 | 1.6 | 182 | 975 |
+| the same — after, larger runs (verification, 2026-12-03) | **86 of 150** (57 %; seeds 1-150) | defender broke 75, lost half 11; attacker broke 41, lost half 19; time 4 | 1.6 | 1.8 | 222 | 1141 |
+
+(Correction, 2026-12-03: 20 runs were too few to quote. The lab's first 20 seeds give 12 of 20, its first 60 give 36
+of 60, 150 give 86 of 150 (57 %); the independent reviewer measured 39 of 90 (43 %) on 90 seeds of his own. Before
+the change: 1 of 20 here, 3 of 30 in the reviewer's run. "About half, against about one in twenty before" is what the
+numbers carry.)
 
 An unsupported squad still fails against the wall, as the lab's acceptance wants; it now breaks earlier instead of
 waiting for the clock and losing a fourth man. Which change does what, the supported case on the final code:
@@ -11938,3 +11944,209 @@ three). `lab-house.test.ts` has a row test for the new showcase mode. `npm run t
 re-run); the timing tests were not run (they fail on this machine on main too; the batches' headless speed is in the
 table above). Goldens changed: demo, fixture-s7, fixture-cart-s3, hold-resupply, hold-resupply-ru, house-clear,
 platoon-vehicles, platoon-vehicles-tanks, platoon-vehicles-wheeled, shootout, vehicles, village-occupy (seed 1 each).
+
+### Verification fixes (2026-12-03)
+
+An independent reviewer measured part 1 with seeds the builder had not used. Three findings were about the new break
+rule, one about a number quoted from too small a run, one stays open.
+
+**What a player will notice.**
+- **A platoon is no longer swept away the moment its second squad breaks.** The squad still in good order fights
+  on. The platoon goes only when half its squads have broken, the rest of its men are shaken too, and that has
+  lasted a minute.
+- **A squad that has lost nobody very seldom runs.** Under fire it is pinned and its men may panic one by one; as a
+  squad it breaks only after minutes of unbroken panic. With men down it breaks as before, sooner the lower its morale.
+- **A squad that loses half its men within a minute breaks at once** instead of staying until the last man is shot.
+- **A vehicle crew in its vehicle never shows "broken".** Bailed out, it is a unit on foot like any other, and it no
+  longer counts as one of its platoon's squads.
+- **The batch report says when units broke**: seconds after the first direct round, how many men they had lost.
+
+**What the reviewer found, and what reproduces here** (`reports/` of this machine; raw output kept in the session's
+scratch folder). The batch gained a "Breaks" block for this (`packages/tools/src/breaks.ts`), so the same command
+shows it.
+
+1. *A defending platoon collapses two minutes after the first shot, having fired almost nothing* (major).
+   `npm run batch -- --scenario platoon-ru --runs 10 --seconds 1200 --seed 21`, seed 22: reproduced. The battle ended
+   86 s after the first direct round (side-eliminated at 588 s), the defender had fired 3 small-arms rounds against
+   852. What happened: a mortar strike and rifles took 5 of 6 men of one squad and 2 of another in 30 s; both squads
+   broke; "half its squads broken" then broke the platoon at once, with 9 of 21 men lost, and a breaking platoon
+   routs every man of it, so the third squad — six men, steady, not one round fired at it — ran too and the side had
+   nobody standing. Seeds 27 and 30 did not reproduce as described (27: the attacker won at 952 s, the defender had
+   fired 149 rounds; 30: ran to the time limit). A second cause showed in other seeds (platoon-ru seed 8): part 1
+   took the two-minute guard off the "morale below 22 % for 20 s" rule as well, so squads that had lost nobody broke
+   20 s after a heavy burst of fire: 19 of 163 squad breaks in the four platoon batches were of squads with no man
+   lost.
+2. *House-clear battles over in under two minutes* (major). Seed 12 reproduced: one attacking squad lost 5 of 6 and
+   broke at 91 s, and the cascade broke the platoon and its untouched sister squad one second later. Seed 20
+   reproduced: six defenders shot down one after the other in 15 s (13-28 s), nobody breaking, because a break now
+   needed 15-45 s of panic whatever the losses (main broke a squad at once at half its men lost; part 1 had dropped
+   that with the clock).
+3. *Breaks follow a fixed pattern; a crew of the winning side "breaks" unhurt* (minor). Reproduced in the attack lab
+   (a scratch copy that also logs each break): with a second squad supporting, 23 of 37 breaks came with exactly 2
+   of 6 men down and 11 of 37 came 35-39 s after the unit's latest loss. A lone squad is a top unit and may not break
+   before it has lost 30 % (2 of 6); the second loss panics half the rest and the fixed 45 s x 0.78 runs. The crew:
+   the unit rule set a crew in its vehicle to "broken" (shown, though nothing made it run), and a bailed-out crew
+   counted as a squad toward "half its squads broken" (platoon-vehicles seed 26: the defending platoon broke 61 s
+   after the first shot with "3 of 6 squads" broken, two of them crews).
+4. *The supported attack quoted as 12 of 20* (minor): corrected above, with 150 runs.
+5. *The house showcase still gets no attacker into a room; riflemen fire little* (open, not fixed): numbers below.
+
+**What changed** (`morale.ts` `stepUnit`, `breakTimeFactor`, `panicRate`; all numbers data in `core/behaviour.json`
+`morale.unit`, each optional and read only together with `brokenPanicForS`; the sim test catalog has none).
+- `brokenSquadRestShare` = **0.5**, `brokenSquadForS` = **60**: half its squads broken breaks a unit only when at
+  least half of its other able men are panicked or have morale below `shakenValue`, and only once that has lasted
+  60 s (`Unit.morale.squadsSince`). A bailed-out crew is not counted among the squads.
+- `brokenUnhurtFactor` = **4**: a unit that has lost nobody needs four times as long before it breaks.
+- `brokenLeaderFactor` = **1.5**: so does, one and a half times, a unit whose leader is able and neither panicked nor
+  routed. Both factors and `building.breakFactor` multiply, and they now apply to the low-morale time (`brokenForS`)
+  as well as the panic time.
+- `brokenPanicRateMax` = **2**: the panic time runs faster the lower the unit's mean morale: at the plain rate with
+  the mean at `shakenValue` (0.6), twice as fast at `brokenValue` (0.22) or below, a straight line between
+  (`Unit.morale.panicLoad`, the time run so far).
+- `brokenSuddenLossShare` = **0.5**: that share of its men lost within `shock.rapidWindowS` (60 s) and half the rest
+  panicked: the unit breaks at once.
+- A crew in its vehicle is not set to broken by the unit rule (no number).
+- The rule as it now is, in words, is in HOW_IT_WORKS ("Every second each unit ..."): four ways to break, three
+  things that make it take longer. It is still a rule with times in it. What it no longer has is one time for every
+  unit.
+- Batch report: the block "Breaks" (per side: squads broken per battle, when the first one broke after the first
+  direct round, how many broke with no man lost, top units broken and when; per seed: every top unit's break with
+  its losses and the squads broken before it) and, on the console, a line per seed with the small-arms rounds of
+  both sides.
+
+**Before and after** (before = part 1, commit 66c4057; main = 7785342 run here with the same batch code; all on this
+machine, three batches at a time, so speeds are only comparable with each other).
+
+Platoon battles, 1200 s, seeds 1-10 and 21-30 (the defender is blue in platoon-ru, red in platoon):
+
+| measure | main | part 1 | after |
+|---|---|---|---|
+| platoon-ru, seeds 1-10: winners blue / red | 7 / 3 | 5 / 5 | 5 / 5 |
+| platoon-ru, seeds 21-30 | 7 / 3 | 8 / 2 | 7 / 3 |
+| platoon, seeds 1-10 | 5 / 5 | 5 / 5 | 5 / 5 |
+| platoon, seeds 21-30 | 2 / 8 | 3 / 7 | 2 / 8 |
+| the attacker wins, of 40 | 13 | 15 | 15 |
+| men down per battle, platoon-ru (blue / red), seeds 1-10; 21-30 | 7.2 / 20.4; 12.2 / 24.2 | 8.7 / 18.0; 7.3 / 23.5 | 10.5 / 19.7; 8.3 / 23.5 |
+| men down per battle, platoon (blue / red), seeds 1-10; 21-30 | 19.1 / 10.5; 22.9 / 5.7 | 18.6 / 11.1; 21.3 / 8.4 | 20.0 / 11.5; 22.3 / 8.0 |
+| squads broken that had lost nobody, of all squad breaks (40 battles) | 33 of 190 | 19 of 163 | **6 of 174** |
+| shortest time from the first direct round to a battle lost (not the time limit) | 308 s | **86 s** (platoon-ru 22) | **357 s** |
+| earliest break of a platoon after the first direct round | 103 s (6 of 19 lost) | 99 s (6 of 19 lost) | 323 s (6 of 19 lost) |
+| platoon-ru seed 22 | time limit, blue wins, 17 / 18 down | over 86 s after the first shot, defender fired 3 rounds, 13 / 3 down | over 445 s after the first shot with 12 of 21 defenders lost, defender fired 280 rounds, 17 / 12 down |
+| headless speed, the four batches | 41-50x | 43-60x | 45-49x |
+
+Time from the first direct round to a unit's break, platoon-ru (the batch's new block; median / earliest):
+
+| who | part 1, seeds 1-10 | after | part 1, seeds 21-30 | after |
+|---|---|---|---|---|
+| the defender's first squad to break | 127 / 114 s | 121 / 105 s | 173 / 22 s | 167 / 8 s |
+| the attacker's first squad to break | 370 / 64 s | 182 / 61 s | 264 / 46 s | 253 / 25 s |
+| the attacking platoon | 378 / 197 s | 549 / 508 s | 388 / 99 s | 523 / 323 s |
+
+(The earliest squad breaks, 22 s and 8 s, are the squad of seed 22 that a mortar strike caught: in part 1 it broke
+with 5 of its 6 men down, now with 3.)
+
+House-clear scenario, seeds 9-24, 900 s (`npm run batch -- --scenario house-clear --runs 16 --seed 9 --seconds 900`):
+
+| measure | main | part 1 | after |
+|---|---|---|---|
+| battles over within two minutes of the first shot | 3 (seeds 14, 20, 21) | 5 (12, 14, 17, 20, 21) | 5 (12, 14, 17, 20, 21) |
+| of them ended by a cascade onto a squad in good order | 0 | 1 (seed 12, 25 s after the first man down) | **0** |
+| seed 12 (two squads attack) | over at 180 s, 8 of 12 down | one squad loses 5 of 6, the platoon and the untouched squad break at 92 s | the first squad breaks at 70 s with 3 of 6 down, the second fights on and loses 3 of its 6 in 20 s; over at 123 s with 8 of 12 down |
+| seed 20 (one squad defends) | over at 19 s | all 6 shot down by 28 s, no break | breaks at 19 s with 3 of 6 down, the other three run |
+
+The five short battles after: in each a side of 6 or 12 men lost half or more of them within a minute (seed 21: 10
+of 12 attackers in 72 s to a defender who was not hit) or, in seed 17, the one defending squad broke with 2 of 6 down
+85 s after the first shot. None is a cascade. In this scenario one squad is the whole defence, so the battle is over
+when that squad breaks: in 4 of 16 seeds (11, 14, 20, 23) that was within a minute of its first man down, in 14 and
+20 by the sudden-loss rule; in seed 12 the attack was over 56 s after its first man down, with 8 of 12 lost. The target "no battle ended by a break cascade within a minute of the first casualty" is
+met by construction (the cascade needs a minute); "no battle over within a minute of the first casualty" is not a
+thing the break rule can give a six-man side.
+
+Mounted battle, `platoon-vehicles` seeds 21-26, 1200 s:
+
+| measure | main | part 1 | after |
+|---|---|---|---|
+| winners blue / red | 6 / 0 | 5 / 1 | 6 / 0 |
+| seed 26: the defending platoon breaks | 179 s after the first shot, 17 of 28 lost | 61 s, 15 of 28 lost, "3 of 6 squads" (two of them crews) | 96 s, 21 of 28 lost, 2 of 3 squads |
+| seed 26: over at | 300 s | 183 s | 188 s |
+| crews broken while in their vehicle (shown) | possible | possible | none |
+
+These battles are decided by the carriers' and tanks' guns inside two or three minutes on main too; the break rule
+only names the end.
+
+Attack lab (`npm run lab -- attack 150`: seeds 1-150 per case):
+
+| case | attack succeeded, part 1 | after | how it ended, after |
+|---|---|---|---|
+| one squad, defender behind the wall | 3 of 150 | 3 of 150 | attacker broke 144, lost half 3 |
+| one squad, defender in the open | 26 of 150 | 26 of 150 | attacker broke 120, lost half 4; defender broke 22, lost half 4 |
+| two squads, one supporting by fire | 86 of 150 (57 %) | **87 of 150 (58 %)** | defender broke 80, lost half 7; attacker broke 50, lost half 9; time 4 |
+
+(Main, 20 runs: 1 / 3 / 1 of 20.) The supported attack stays where part 1 put it.
+
+The fixed pattern (the lab's supported case, 40 seeds, every break logged; s from the unit's latest loss to its break):
+
+| | part 1 | after |
+|---|---|---|
+| breaks with exactly 2 of 6 men down | 23 of 37 | 25 of 39 |
+| 0-4 s after the loss | 2 | 12 |
+| 5-14 s | 5 | 0 |
+| 15-19 s | 2 | 12 |
+| 20-24 s | 5 | 5 |
+| 25-29 s | 1 | 6 |
+| 30-34 s | 5 | 2 |
+| 35-39 s | **11** | 1 |
+| 40 s and more | 6 | 1 |
+
+The one spike at 35-39 s is gone; the breaks now fall at once (the loss itself breaks the unit) or over 15-30 s. That
+most lab breaks come with 2 of 6 down is the lab, not the rule: its squads are top units, which may not break before
+30 % are lost. In the platoon batches squads break with 0 to 5 of 6 down (see the Breaks block of any batch).
+
+**Targets.**
+- No defending platoon gone within three minutes of the first shot unless it really lost heavily: **met** in the 40
+  platoon battles (shortest 357 s; platoon-ru 22 now 445 s with 12 of 21 lost).
+- No battle ended by a break cascade within a minute of the first casualty: **met** (the cascade needs 60 s of its
+  own; none seen in 62 battles).
+- The supported attack stays clearly better than before, about 4 in 10 or more: **met** (87 of 150).
+- No break cluster at one fixed time: **met in part** (the 35-39 s spike is gone; breaks still bunch at "the moment of
+  a loss" and 15-30 s after one).
+- Platoon balance not swung: **met** (attacker 15 of 40, as part 1; main 13).
+
+**Open, with numbers** (not fixed here).
+- **The house showcase still gets no attacker into a room**: `npm run lab -- house showcase 24 900`, seeds 9-24: an
+  attacker inside the house in **0 of 16** before and after (0 of 24 over seeds 1-24); the clearing drill started in
+  3 of 16 (seeds 13, 23, 24) before, 2 of 16 after (13, 23); the defender broke in 9 of 16, with 3.2 of its 6 men
+  down on average. Causes as in part 1 (the defender's commander keeps half the squad outside the house; the approach; fire
+  against windows). A step of its own.
+- **Riflemen fire little, and a defender under fire who sees nobody fires almost nothing.** Small-arms rounds per
+  battle in the platoon batches after (blue / red): platoon-ru 696 / 1460 and 762 / 1680, platoon 1759 / 740 and
+  1142 / 872; platoon-ru seed 30 after: the defender fired 63 rounds against 2587, lost 11 of 21 and was off the field
+  464 s after the first shot (on main and in part 1 this seed ran to the time limit). The reviewer's suggestion to
+  let pinned defenders return fire toward where the fire comes from is not taken here: the rule exists
+  (`soldier.returnFire`, pinned men below suppression 0.75) and does not reach these men because they are suppressed
+  above that or are being hit by mortar bombs, which give no direction; widening it is an owner decision (part 1,
+  "Riflemen").
+- The lone-squad wrapper: in `house-clear` the defender's one squad sits under a leaderless top unit that sees the
+  same six men and, having no leader, breaks a little before the squad would (no `brokenLeaderFactor`). Harmless
+  there; noted for whoever builds scenarios with a single squad.
+
+**Goldens** regenerated once (`npm run golden:update`; the no-interiors goldens untouched): new data keys (catalog
+fingerprint) and the break rule. All twelve changed: demo, shootout, fixture-s7, fixture-cart-s3, vehicles,
+platoon-vehicles, platoon-vehicles-tanks, platoon-vehicles-wheeled, village-occupy, house-clear, hold-resupply,
+hold-resupply-ru.
+
+**One older test adapted.** `packages/tools/test/areafire.test.ts`, "a crew that loses men in crops keeps firing at
+the place": seed 3 instead of seed 1, the assertions unchanged. In seed 1 the squad in the crops now breaks 18 s
+after its first two men fall (part 1: later), runs in the gunner's sight and is shot directly, so the tank fires one
+area burst, not two. Of seeds 1-6 two give two bursts and four give one. The area-fire rule itself is untouched.
+
+**Checks.** `packages/sim/test/review6-infantry.test.ts`: 9 new tests (22 in the file), each fails without its fix:
+the unhurt factor (and the plain time with a man lost), the leader factor (and none with the leader among the
+panicked), the rate by mean morale, sudden heavy loss (and not for two of six, nor for losses older than the window),
+the factors on the low-morale rule, half the squads broken with the rest steady / shaken, the 60 s floor, a bailed-out
+crew is no squad, a crew in its vehicle is not broken and is once bailed out. `npm run typecheck`, `lint`,
+`lint:data`: clean. `npm test` (alone, 20 min): 224 files, 1975 tests; 1956 passed, 6 skipped, 13 failed: the twelve
+golden replays (expected before the update) and the area-fire test above. After the golden update and the test's new
+seed, the two files run again: all pass. No timing test is in `npm test`; `npm run test:perf` was not run (it fails
+in this container on main too).
+

@@ -89,6 +89,12 @@ export interface UnitMorale {
   lowSince: number;
   /** Review step 6 (`morale.unit.brokenPanicForS`): the tick since which half its own men have been panicked, or -1. */
   panicSince?: number;
+  /** Verification fix: the panic time run since `panicSince`, in ticks (faster with more of its men panicked,
+   *  `morale.unit.brokenPanicRateMax`); the unit breaks when it reaches the time asked. Absent: 0. */
+  panicLoad?: number;
+  /** Verification fix (`morale.unit.brokenSquadForS`): the tick since which half its squads have been broken with
+   *  the rest shaken, or -1. */
+  squadsSince?: number;
   /** Downed men of it with nobody coming to them, and since when there have been any (-1 = none). */
   uncared: number;
   uncaredSince: number;

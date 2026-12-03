@@ -525,6 +525,13 @@ export function houseRocketMarkdown(rows: readonly HouseRocketRun[]): string {
 export interface HouseShowcaseRun {
   seed: number; endS: number; end: string; winner: string; firstShotS: number; blueBrokeS: number; blueDownAtBreak: number; blueMen: number; blueInAt60: number;
   redBrokeS: number; clearS: number; firstInS: number; roomsDone: number; rooms: number; blueDown: number; redDown: number;
+  /** House clearing 2026-12-03: red's nearest able man to the objective over the battle (m); when a clearing drill on
+   *  the objective's house itself started (`clearS` counts any house); the stage it got to there ("-", "close" = the
+   *  bounds, then the drill's stages); blue's able men in the house when the first red man got in. */
+  closestM: number; clearObjS: number; stage: string; blueInAtEntry: number;
+  /** Second check 2026-12-03: red's hits on its own men (rounds and fragments) and the men who went down by one;
+   *  hand grenades red threw. */
+  ownHits: number; ownDown: number; grenades: number;
 }
 
 export function houseShowcaseRun(data: DataSet, seed: number, seconds = 900): HouseShowcaseRun {
@@ -539,13 +546,20 @@ export function houseShowcaseRun(data: DataSet, seed: number, seconds = 900): Ho
     const d = hypot2(cx - ob.x, cy - ob.y);
     if (d < bd) { bd = d; bi = i; }
   });
-  const run: HouseShowcaseRun = { seed, endS: 0, end: "", winner: "-", firstShotS: -1, blueBrokeS: -1, blueDownAtBreak: -1, blueMen: 0, blueInAt60: -1, redBrokeS: -1, clearS: -1, firstInS: -1, roomsDone: 0, rooms: 0, blueDown: 0, redDown: 0 };
+  const run: HouseShowcaseRun = { seed, endS: 0, end: "", winner: "-", firstShotS: -1, blueBrokeS: -1, blueDownAtBreak: -1, blueMen: 0, blueInAt60: -1, redBrokeS: -1, clearS: -1, firstInS: -1, roomsDone: 0, rooms: 0, blueDown: 0, redDown: 0, closestM: Infinity, clearObjS: -1, stage: "-", blueInAtEntry: -1, ownHits: 0, ownDown: 0, grenades: 0 };
+  const ownHitAt = new Map<number, number>();
+  const STAGES = STAGE_ORDER;
+  const reach = (st: string) => { if (STAGES.indexOf(st) > STAGES.indexOf(run.stage)) run.stage = st; };
+  const houseId = input.map.buildings[bi]!.id;
   let sim: Sim | null = null;
   const result = runBattle(input, {
     controllers: sc.controllers?.(input) ?? [],
     onEvents: (ev) => {
       for (const e of ev) {
         if (e.kind === "shot.fired" && run.firstShotS < 0) run.firstShotS = e.tick / 60;
+        if (sim && e.kind === "hit" && sim.state.identity.get(e.owner)?.side === "red" && sim.state.identity.get(e.target)?.side === "red") { run.ownHits++; ownHitAt.set(e.target, e.tick); }
+        if (e.kind === "casualty" && e.tick - (ownHitAt.get(e.soldier) ?? -100) <= 1) run.ownDown++;
+        if (sim && e.kind === "grenade.launched" && e.method === "thrown" && sim.state.identity.get(e.soldier)?.side === "red") run.grenades++;
         if (e.kind !== "radio" || e.key !== "radio.broken") continue;
         if (e.side === "blue" && run.blueBrokeS < 0) {
           run.blueBrokeS = e.tick / 60;
@@ -562,9 +576,16 @@ export function houseShowcaseRun(data: DataSet, seed: number, seconds = 900): Ho
       for (const [, u] of st.unit.entries()) {
         if (u.side !== "red" || u.drill?.kind !== "clear") continue;
         if (run.clearS < 0) run.clearS = st.tick / 60;
+        if (u.drill.building !== houseId) continue;
+        if (run.clearObjS < 0) run.clearObjS = st.tick / 60;
+        reach(u.drill.stage === undefined ? "close" : STAGES.includes(u.drill.stage) ? u.drill.stage : "stack");
         if (u.drill.stage !== undefined) { run.rooms = Math.max(run.rooms, u.drill.rooms?.length ?? 0); run.roomsDone = Math.max(run.roomsDone, u.drill.room ?? 0); }
       }
-      if (run.firstInS < 0 && inHouse("red") > 0) run.firstInS = st.tick / 60;
+      for (const [id, i] of st.identity.entries()) {
+        const t = st.transform.get(id);
+        if (i.side === "red" && t !== undefined && isAble(st.soldier.req(id))) run.closestM = Math.min(run.closestM, hypot2(t.x - ob.x, t.y - ob.y));
+      }
+      if (run.firstInS < 0 && inHouse("red") > 0) { run.firstInS = st.tick / 60; run.blueInAtEntry = inHouse("blue"); }
       if (st.tick === 3600) run.blueInAt60 = inHouse("blue");
     },
   });
@@ -574,8 +595,10 @@ export function houseShowcaseRun(data: DataSet, seed: number, seconds = 900): Ho
   return run;
 }
 
-export function houseShowcaseLab(data: DataSet, seeds = 8, seconds = 900): HouseShowcaseRun[] {
-  return Array.from({ length: seeds }, (_, i) => houseShowcaseRun(data, i + 1, seconds));
+const STAGE_ORDER = ["-", "close", "stack", "throw", "wait", "enter"];
+
+export function houseShowcaseLab(data: DataSet, seeds = 8, seconds = 900, first = 1): HouseShowcaseRun[] {
+  return Array.from({ length: seeds }, (_, i) => houseShowcaseRun(data, first + i, seconds));
 }
 
 export function houseShowcaseMarkdown(rows: readonly HouseShowcaseRun[]): string {
@@ -583,11 +606,14 @@ export function houseShowcaseMarkdown(rows: readonly HouseShowcaseRun[]): string
   return [
     "Mode showcase (review step 6): the scenario house-clear, both sides under the AI commander. One German squad holds a two-storey house; two Russian squads with 12 mortar bombs attack from 200 m.",
     "",
-    "| seed | end (s, reason, winner) | first shot s | blue broke s | blue men down then | blue men in the house at 60 s | red's clearing drill starts s | first red man in the house s | rooms entered | red broke s | blue down | red down |",
-    "|---:|---|---:|---:|---|---:|---:|---:|---|---:|---:|---:|",
-    ...rows.map((r) => `| ${r.seed} | ${r.endS.toFixed(0)}, ${r.end}, ${r.winner} | ${f(r.firstShotS)} | ${f(r.blueBrokeS)} | ${r.blueDownAtBreak < 0 ? "–" : `${r.blueDownAtBreak} of ${r.blueMen}`} | ${f(r.blueInAt60)} | ${f(r.clearS)} | ${f(r.firstInS)} | ${r.roomsDone} / ${r.rooms} | ${f(r.redBrokeS)} | ${r.blueDown} | ${r.redDown} |`),
+    "| seed | end (s, reason, winner) | first shot s | blue broke s | blue men down then | blue men in the house at 60 s | red's nearest man m | red's clearing drill starts s (any house) | on the objective's house s | stage reached there | first red man in the house s | blue's able men in it then | rooms entered | red broke s | blue down | red down | red's hits on its own men (men down by one) | hand grenades red threw |",
+    "|---:|---|---:|---:|---|---:|---:|---:|---:|---|---:|---:|---|---:|---:|---:|---|---:|",
+    ...rows.map((r) => `| ${r.seed} | ${r.endS.toFixed(0)}, ${r.end}, ${r.winner} | ${f(r.firstShotS)} | ${f(r.blueBrokeS)} | ${r.blueDownAtBreak < 0 ? "–" : `${r.blueDownAtBreak} of ${r.blueMen}`} | ${f(r.blueInAt60)} | ${Number.isFinite(r.closestM) ? r.closestM.toFixed(0) : "–"} | ${f(r.clearS)} | ${f(r.clearObjS)} | ${r.stage} | ${f(r.firstInS)} | ${f(r.blueInAtEntry)} | ${r.roomsDone} / ${r.rooms} | ${f(r.redBrokeS)} | ${r.blueDown} | ${r.redDown} | ${r.ownHits} (${r.ownDown}) | ${r.grenades} |`),
     "",
     `- The clearing drill started in ${rows.filter((r) => r.clearS >= 0).length} of ${rows.length} battles; a red man got into the house in ${rows.filter((r) => r.firstInS >= 0).length} of ${rows.length}; a room was entered in ${rows.filter((r) => r.roomsDone > 0).length} of ${rows.length}.`,
+    `- Stages: red within 120 m of the objective in ${rows.filter((r) => r.closestM <= 120).length}, within 60 m in ${rows.filter((r) => r.closestM <= 60).length}; a clearing drill on the objective's house in ${rows.filter((r) => r.clearObjS >= 0).length}; it stacked at the door in ${rows.filter((r) => STAGE_ORDER.indexOf(r.stage) >= 2).length}, threw in ${rows.filter((r) => STAGE_ORDER.indexOf(r.stage) >= 3).length}, went in in ${rows.filter((r) => STAGE_ORDER.indexOf(r.stage) >= 5).length}. Able defenders were still in the house when the first red man got in: ${rows.filter((r) => r.blueInAtEntry > 0).length} of ${rows.filter((r) => r.firstInS >= 0).length}.`,
+    `- Red hit its own men ${rows.reduce((a, r) => a + r.ownHits, 0)} times in ${rows.filter((r) => r.ownHits > 0).length} battles (${rows.reduce((a, r) => a + r.ownDown, 0)} men down by it); it threw ${rows.reduce((a, r) => a + r.grenades, 0)} hand grenades.`,
+    `- Winner: blue ${rows.filter((r) => r.winner === "blue").length}, red ${rows.filter((r) => r.winner === "red").length}, none ${rows.filter((r) => r.winner !== "blue" && r.winner !== "red").length}.`,
     `- Blue broke in ${rows.filter((r) => r.blueBrokeS >= 0).length} of ${rows.length} (mean ${(rows.filter((r) => r.blueBrokeS >= 0).reduce((a, r) => a + r.blueDownAtBreak, 0) / Math.max(1, rows.filter((r) => r.blueBrokeS >= 0).length)).toFixed(1)} of its ${rows[0]?.blueMen ?? 0} men down when it did); red broke in ${rows.filter((r) => r.redBrokeS >= 0).length}.`,
   ].join("\n");
 }

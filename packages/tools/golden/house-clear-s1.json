@@ -98,8 +98,8 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 1317.25,
-     "y": 1050.745,
+     "x": 1147.25,
+     "y": 1030.745,
      "mode": "sneak"
     }
    ],
@@ -112,8 +112,8 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 1317.25,
-     "y": 990.7449999999998,
+     "x": 1147.25,
+     "y": 1030.745,
      "mode": "sneak"
     }
    ],
@@ -149,112 +149,203 @@
    "fire": "free"
   },
   {
-   "tick": 8400,
+   "tick": 3900,
    "issuer": "blue",
    "target": 4,
    "kind": "move",
    "waypoints": [
     {
-     "x": 985,
-     "y": 1033,
-     "mode": "run"
-    }
-   ],
-   "facing": -1.1363515157539068
-  },
-  {
-   "tick": 8400,
-   "issuer": "blue",
-   "target": 5,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 991,
-     "y": 1041,
-     "mode": "run"
-    }
-   ],
-   "facing": -1.457962304368365
-  },
-  {
-   "tick": 8400,
-   "issuer": "blue",
-   "target": 6,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 971,
+     "x": 951,
      "y": 1031,
-     "mode": "run"
+     "mode": "walk"
     }
    ],
-   "facing": -0.7569879939842523
+   "facing": -0.01500045011912953
   },
   {
-   "tick": 8400,
+   "tick": 3900,
    "issuer": "blue",
    "target": 7,
    "kind": "move",
    "waypoints": [
     {
-     "x": 995,
-     "y": 1055,
-     "mode": "run"
+     "x": 1007,
+     "y": 1035,
+     "mode": "walk"
     }
    ],
-   "facing": -0.9919300768152622
+   "facing": -0.04700979704281138
   },
   {
-   "tick": 8400,
+   "tick": 3900,
+   "issuer": "blue",
+   "target": 3,
+   "kind": "occupy",
+   "building": 39,
+   "windowIndex": 10,
+   "mode": "walk"
+  },
+  {
+   "tick": 4500,
    "issuer": "blue",
    "target": 8,
    "kind": "move",
    "waypoints": [
     {
-     "x": 971,
-     "y": 1037,
-     "mode": "run"
+     "x": 953,
+     "y": 1035,
+     "mode": "walk"
     }
    ],
-   "facing": -1.155211426985889
+   "facing": -0.029887501793261332
   },
   {
-   "tick": 8400,
+   "tick": 6300,
+   "issuer": "blue",
+   "target": 3,
+   "kind": "occupy",
+   "building": 39,
+   "windowIndex": 10,
+   "mode": "walk"
+  },
+  {
+   "tick": 6900,
+   "issuer": "blue",
+   "target": 4,
+   "kind": "occupy",
+   "building": 39,
+   "windowIndex": 10,
+   "mode": "walk"
+  },
+  {
+   "tick": 7200,
    "issuer": "red",
    "target": 9,
    "kind": "callFire",
-   "x": 987.25,
-   "y": 1020.745,
+   "x": 988.0951035004896,
+   "y": 1025.2955424521692,
    "ammo": "he",
    "rounds": 6
   },
   {
-   "tick": 8400,
+   "tick": 7200,
    "issuer": "red",
    "target": 10,
    "kind": "rules",
    "ammo": "max"
+  },
+  {
+   "tick": 7500,
+   "issuer": "blue",
+   "target": 3,
+   "kind": "occupy",
+   "building": 115,
+   "windowIndex": 3,
+   "mode": "walk"
+  },
+  {
+   "tick": 8400,
+   "issuer": "red",
+   "target": 11,
+   "kind": "fire",
+   "x": 946.32510611099,
+   "y": 1032.953401889464,
+   "contact": 5
+  },
+  {
+   "tick": 8700,
+   "issuer": "red",
+   "target": 17,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 1096.875912744375,
+     "y": 1026.8498164827192,
+     "mode": "walk"
+    },
+    {
+     "x": 1047.25,
+     "y": 1020.745,
+     "mode": "sneak"
+    }
+   ],
+   "facing": 3.141592653589793
+  },
+  {
+   "tick": 9600,
+   "issuer": "red",
+   "target": 11,
+   "kind": "fire",
+   "x": 936.9136508891293,
+   "y": 1044.1176197169973,
+   "contact": 5
+  },
+  {
+   "tick": 9900,
+   "issuer": "red",
+   "target": 11,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 1147.2436295465102,
+     "y": 1029.9900910762162,
+     "mode": "run"
+    }
+   ],
+   "facing": 3.074524990837283
+  },
+  {
+   "tick": 10200,
+   "issuer": "red",
+   "target": 12,
+   "kind": "fire",
+   "x": 1024.9277458335118,
+   "y": 1047.1252744989542,
+   "contact": 7
+  },
+  {
+   "tick": 10200,
+   "issuer": "red",
+   "target": 13,
+   "kind": "fire",
+   "x": 936.9136508891293,
+   "y": 1044.1176197169973,
+   "contact": 5
+  },
+  {
+   "tick": 10500,
+   "issuer": "red",
+   "target": 13,
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 1139.7970595796542,
+     "y": 1020.035862665711,
+     "mode": "run"
+    }
+   ],
+   "facing": 3.023447917258084
   }
  ],
  "checkpoints": {
-  "600": "a1cd6e7ca9918c76",
-  "1200": "8d9d0e418a180d8a",
-  "1800": "956c1bed280108a9",
-  "2400": "5a0330b9393974e2",
-  "3000": "175079029a0fb244",
-  "3600": "664969d508e7d601",
-  "4200": "7b48cb0bf9294cfe",
-  "4800": "fd23ef66063e890c",
-  "5400": "c86db679086d7d6e",
-  "6000": "97c8084f08ad0ed6",
-  "6600": "66e05ac3762e7d52",
-  "7200": "bb69b5538a90d521",
-  "7800": "344e19355f6f5e0c",
-  "8400": "69c15eff8f81a61d",
-  "9000": "d492c051e6c4d048",
-  "9600": "e45a7ca0ef90c31c",
-  "10200": "3026d9b9de1a8b5c",
-  "10800": "7368aaf7a85639f4"
+  "600": "43c00729a933310e",
+  "1200": "d96f3e2feba53cba",
+  "1800": "f043ee5df7c52e38",
+  "2400": "64b5dac45131b12c",
+  "3000": "d190097217f364c7",
+  "3600": "888597a680c84441",
+  "4200": "4bb788d6e987ef24",
+  "4800": "f594772eeb74c10f",
+  "5400": "e8bd7972d41a0721",
+  "6000": "062fc2e2ca2f6142",
+  "6600": "c2c8db5b2dcb96b8",
+  "7200": "bc1fa9a5f41683f1",
+  "7800": "7a977532dfa45e16",
+  "8400": "2adc43d25d5a3487",
+  "9000": "033326e89016786d",
+  "9600": "e844af0cfcc47cd8",
+  "10200": "0a5d4503ec4ded14",
+  "10800": "b4bbd5bdb6150d82"
  },
- "catalogFingerprint": "7752234a11a92d03"
+ "catalogFingerprint": "aa22824d65b014dd"
 }

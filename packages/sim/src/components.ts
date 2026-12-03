@@ -851,6 +851,8 @@ export interface Drill {
   burstTick?: number;
   /** clear: the men going into the room now. */
   entryMen?: EntityId[];
+  /** clear (second check 2026-12-03): since this tick the throw waits for the men in the grenade's reach to get clear. */
+  awayTick?: number;
 }
 
 /** The stages of a house clearing after its bounds (M7.5e). */
@@ -942,6 +944,9 @@ export interface FireTask {
   intoCover?: true;
   /** Assault fire (package D): he fires while moving (with a heavy aiming penalty), from the posture he moves in. */
   onTheMove?: true;
+  /** Second check 2026-12-03: entry fire in a house being cleared: every round's line is tested against the men of
+   *  his side on every floor (`ownNearFire`, `drills.clearSafe`). */
+  closeQuarters?: true;
   /**
    * Fire discipline (2026-11-14): he went down to `basePosture` between shots; `up` is the posture he fires from,
    * which he takes again `riseTicks` before his next shot (`friend`: he went down because a comrade was in his

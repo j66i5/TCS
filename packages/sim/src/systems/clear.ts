@@ -23,6 +23,7 @@ import type { SimContext } from "../context";
 import type { EventSink } from "../events";
 import { secondsToTicks, type EntityId } from "../ids";
 import { isAble } from "../impair";
+import { isMounted, onRoof } from "../mount";
 import { exteriorDoors, roomAt, wallPoint } from "../interior";
 import { floorAtZ, indoorAt, indoorSpots, interiorGraph, routeBetween, routeWaypoints } from "../interior-nav";
 import { atan2, hypot2 } from "../math";
@@ -304,7 +305,8 @@ function aimPoints(ctx: SimContext, bi: number, r: number, p: ThrowPlace, near: 
   const az = rm.floor * ctx.map.buildings[bi]!.storeyHeightM;
   return [...out.slice(0, 2), c].filter((q) => hypot2(q.x - p.x, q.y - p.y) >= D.clearThrowMinM
     && (!p.aside || hypot2(q.x - p.aside[0], q.y - p.aside[1]) >= D.clearThrowMinM)
-    && !near.some((t) => Math.abs(t.z - az) < 1.5 && hypot2(t.x - q.x, t.y - q.y) < D.clearShieldM));
+    // (Second check 2026-12-03, `clearSafe`: a comrade on the floor above or below counts too; fragments pierce the slab.)
+    && !near.some((t) => (D.clearSafe !== undefined || Math.abs(t.z - az) < 1.5) && hypot2(t.x - q.x, t.y - q.y) < D.clearShieldM));
 }
 
 /**
@@ -315,7 +317,7 @@ function prepareThrow(ctx: SimContext, state: SimState, d: Drill, all: readonly 
   const bi = buildingIndex(ctx, d.building!), r = d.rooms![d.room!]!;
   const places = throwPlaces(ctx, bi, d, r);
   const holders = all.filter((m) => !isCowering(state.soldier.req(m)) && state.soldier.req(m).impair.canUseArms && handGrenade(ctx, state, m) !== null);
-  delete d.thrower; delete d.throwAt; delete d.ammo; delete d.burstTick; delete d.aimAt; delete d.aside;
+  delete d.thrower; delete d.throwAt; delete d.ammo; delete d.burstTick; delete d.aimAt; delete d.aside; delete d.awayTick;
   // (His comrades staying in the rooms already cleared: no burst close to them.)
   const b = ctx.map.buildings[bi]!, done = d.rooms!.slice(0, d.room!);
   const stay = all.filter((m) => { const t = state.transform.req(m); return indoorAt(ctx, t.x, t.y) === bi && done.includes(roomAt(b, floorAtZ(b, t.z), t.x, t.y)); });
@@ -343,39 +345,108 @@ function prepareThrow(ctx: SimContext, state: SimState, d: Drill, all: readonly 
 }
 
 /**
- * Before a grenade goes into a room: the other men of the unit within `clearOfM` of where it is aimed, with nothing
- * solid between (within `clearShieldM`: whatever is between), move to the nearest place in the rooms already cleared that far from it, or behind a wall.
+ * Is a man at (x, y), `z` above the ground, within reach of a grenade bursting at (ax, ay) on the floor `az` up?
+ * Within `clearOfM` with nothing solid between (within `clearShieldM`: whatever is between; a thin partition, a door
+ * jamb or a floor slab is no cover from the fragments that close). With `clearSafe` (second check 2026-12-03) also
+ * out to `fragM` on the burst's own floor with an open line (through a doorway or a window).
  */
-function clearOfBurst(ctx: SimContext, state: SimState, all: readonly EntityId[], thrower: EntityId, bi: number, ax: number, ay: number, az: number, done: readonly number[]): void {
+function burstReach(ctx: SimContext, ax: number, ay: number, az: number): (x: number, y: number, z: number) => boolean {
   const B = ctx.ballistics, map = ctx.map, shield = ctx.catalog.ballistics.blast.shieldSteelMm;
   const g0 = heightAt(map, ax, ay) + az + 0.2; // ground: ok (the burst's height on its floor)
+  const D = ctx.catalog.behaviour.drills, S = D.clearSafe;
+  return (x, y, z) => {
+    const dd = hypot2(x - ax, y - ay);
+    if (dd < D.clearShieldM) return dd < D.clearOfM;
+    if (dd >= D.clearOfM && (S === undefined || dd >= S.fragM || Math.abs(z - az) >= 1.5)) return false;
+    const bz = standZ(map, { x, y, z }) + 0.6;
+    if (!lineBlocked(B, map, ctx.mapIndex, ax, ay, g0, x, y, bz, shield)) return true;
+    // (`slackM`: a grenade does not lie where it was aimed (it rolls, it comes off a wall): the same line from a
+    // little to each side of the aim.)
+    const k = S?.slackM ?? 0;
+    if (k <= 0) return false;
+    for (let q = 0; q < 4; q++) {
+      const ox = ax + (q === 0 ? k : q === 1 ? -k : 0), oy = ay + (q === 2 ? k : q === 3 ? -k : 0);
+      if (!lineBlocked(B, map, ctx.mapIndex, ox, oy, g0, x, y, bz, shield)) return true;
+    }
+    return false;
+  };
+}
+
+/** `clearSafe`: a place outdoors beside (x, y), out of the reach `exposed` of a burst at (ax, ay): `asideM` metres to
+ *  either side of the line from the burst, the first a man can stand on; or null. */
+function asideSpot(ctx: SimContext, x: number, y: number, ax: number, ay: number, exposed: (x: number, y: number, z: number) => boolean): { x: number; y: number; z: number; heading: number } | null {
+  const S = ctx.catalog.behaviour.drills.clearSafe;
+  if (S === undefined) return null;
+  const l = hypot2(x - ax, y - ay) || 1, px = -(y - ay) / l, py = (x - ax) / l;
+  const grid = navFor(ctx, "foot").grid;
+  for (const a of S.asideM) {
+    const qx = x + px * a, qy = y + py * a;
+    if (qx < 1 || qy < 1 || qx > ctx.map.widthM - 1 || qy > ctx.map.heightM - 1 || indoorAt(ctx, qx, qy) >= 0 || navCostAt(grid, qx, qy) <= 0 || exposed(qx, qy, 0)) continue;
+    // (Nothing solid on the way there: not a place on the far side of a wall.)
+    if (lineBlocked(ctx.ballistics, ctx.map, ctx.mapIndex, x, y, heightAt(ctx.map, x, y) + 0.5, qx, qy, heightAt(ctx.map, qx, qy) + 0.5, 0)) continue; // ground: ok (a knee-high line over the few steps)
+    return { x: qx, y: qy, z: 0, heading: atan2(ay - qy, ax - qx) };
+  }
+  return null;
+}
+
+/**
+ * Before a grenade goes into a room: the other men of the unit within `clearOfM` of where it is aimed, with nothing
+ * solid between (within `clearShieldM`: whatever is between), move to the nearest place in the rooms already cleared that far from it, or behind a wall.
+ * With `clearSafe` (second check 2026-12-03): a man outdoors steps aside along the wall (`asideSpot`). Returns how
+ * many men in its reach could not be sent anywhere (`only`: just this man, the thrower after his throw).
+ */
+function clearOfBurst(ctx: SimContext, state: SimState, all: readonly EntityId[], thrower: EntityId, bi: number, ax: number, ay: number, az: number, done: readonly number[], only?: EntityId): number {
   const D = ctx.catalog.behaviour.drills;
-  // (Within `clearShieldM` a thin partition or a door jamb is no cover from the fragments.)
-  const exposed = (x: number, y: number, z: number) => { const dd = hypot2(x - ax, y - ay); return dd < D.clearOfM && (dd < D.clearShieldM || !lineBlocked(B, map, ctx.mapIndex, ax, ay, g0, x, y, standZ(map, { x, y, z }) + 0.6, shield)); };
+  const exposed = burstReach(ctx, ax, ay, az);
   const b = ctx.map.buildings[bi]!;
   const c = centreOf(b.footprint);
-  let spots: { x: number; y: number; z: number; heading: number }[] | null = null;
+  // (Per floor: a man upstairs is not sent to a place downstairs.)
+  const spotsOf = new Map<number, { x: number; y: number; z: number; heading: number }[]>();
   const taken: { x: number; y: number; z: number }[] = [];
-  for (const m of all) {
-    if (m === thrower) continue;
+  let stuck = 0;
+  for (const m of only !== undefined ? [only] : all) {
+    if (m === thrower && only === undefined) continue;
     const t = state.transform.req(m);
-    if (!exposed(t.x, t.y, t.z) || state.action.has(m)) continue;
-    spots ??= indoorSpots(ctx, bi, c.x, c.y, 40, floorAtZ(b, t.z)).filter((p) => done.includes(roomAt(b, floorAtZ(b, p.z), p.x, p.y)) && !exposed(p.x, p.y, p.z));
+    if (!exposed(t.x, t.y, t.z)) continue;
+    if (state.action.has(m)) { stuck++; continue; }
+    if (D.clearSafe !== undefined && indoorAt(ctx, t.x, t.y) < 0) {
+      const q = asideSpot(ctx, t.x, t.y, ax, ay, exposed);
+      if (q && !isCowering(state.soldier.req(m)) && goTo(ctx, state, m, q.x, q.y, 0, q.heading, "crouching")) continue;
+      stuck++;
+      continue;
+    }
+    const fl = floorAtZ(b, t.z);
+    let spots = spotsOf.get(fl);
+    if (spots === undefined) { spots = indoorSpots(ctx, bi, c.x, c.y, 40, fl).filter((p) => done.includes(roomAt(b, floorAtZ(b, p.z), p.x, p.y)) && !exposed(p.x, p.y, p.z)); spotsOf.set(fl, spots); }
     let best = -1, bd = Infinity;
     spots.forEach((p, i) => {
       if (taken.some((q) => hypot2(q.x - p.x, q.y - p.y) < 1 && Math.abs(q.z - p.z) < 1)) return;
       const dd = hypot2(p.x - t.x, p.y - t.y) + Math.abs(p.z - t.z) * 3;
       if (dd < bd) { bd = dd; best = i; }
     });
-    if (best < 0 || bd > D.clearMoveAwayM) continue;
+    if (best < 0 || bd > D.clearMoveAwayM) { stuck++; continue; }
     const p = spots[best]!;
     taken.push(p);
-    goTo(ctx, state, m, p.x, p.y, p.z, p.heading, "crouching");
+    if (!goTo(ctx, state, m, p.x, p.y, p.z, p.heading, "crouching") || (D.clearSafe !== undefined && isCowering(state.soldier.req(m)))) stuck++;
   }
+  return stuck;
+}
+
+/** `clearSafe`: is a man of this side on foot, other than `but` and the unit's able men `all` (those can be sent away),
+ *  within the reach of a burst at (ax, ay, az)? A wounded man lying in the house, a man of another squad. */
+function othersInReach(ctx: SimContext, state: SimState, side: string, all: readonly EntityId[], ax: number, ay: number, az: number): boolean {
+  const exposed = burstReach(ctx, ax, ay, az);
+  for (const [id, ident] of state.identity.entries()) {
+    if (ident.side !== side || all.includes(id)) continue;
+    const s = state.soldier.get(id), t = state.transform.get(id);
+    if (s === undefined || t === undefined || !s.physiology.alive || (isMounted(s) && !onRoof(state, id))) continue;
+    if (exposed(t.x, t.y, t.z)) return true;
+  }
+  return false;
 }
 
 /** The men going in: `clearEntryMen` nearest the room, to places in it, firing as they go; the others follow. */
-function enterRoom(ctx: SimContext, state: SimState, d: Drill, all: readonly EntityId[], fire: (m: EntityId, at: { x: number; y: number }) => void): void {
+function enterRoom(ctx: SimContext, state: SimState, d: Drill, all: readonly EntityId[], fire: (m: EntityId, at: { x: number; y: number; z?: number }) => void): void {
   const D = ctx.catalog.behaviour.drills, bi = buildingIndex(ctx, d.building!), r = d.rooms![d.room!]!;
   const aim = roomCentre(ctx, bi, r);
   const ready = all.filter((m) => !isCowering(state.soldier.req(m)) && state.soldier.req(m).impair.canWalk);
@@ -387,7 +458,7 @@ function enterRoom(ctx: SimContext, state: SimState, d: Drill, all: readonly Ent
     const p = spots[i % Math.max(1, spots.length)];
     if (!p) return;
     goTo(ctx, state, m, p.x, p.y, p.z, p.heading, "crouching");
-    fire(m, aim);
+    entryFire(ctx, state, m, aim, fire);
   });
   // The others to the rooms already cleared (not before the first room is entered: they wait at the door).
   const done = d.rooms!.slice(0, d.room!);
@@ -411,10 +482,21 @@ function enterRoom(ctx: SimContext, state: SimState, d: Drill, all: readonly Ent
 }
 
 /**
+ * Entry fire of man `m` at the room's middle `aim` (`fire`: the drill's assault fire on the move). With `clearSafe`
+ * (second check 2026-12-03) aimed at the room's own floor, and marked as fire at close quarters: the fire system then
+ * tests every round's line against the men of his side on every floor (`ownNearFire`).
+ */
+function entryFire(ctx: SimContext, state: SimState, m: EntityId, aim: { x: number; y: number; z: number }, fire: (m: EntityId, at: { x: number; y: number; z?: number }) => void): void {
+  fire(m, aim);
+  const ft = state.fire.get(m);
+  if (ft !== undefined && ctx.catalog.behaviour.drills.clearSafe !== undefined) ft.closeQuarters = true;
+}
+
+/**
  * One step of a clearing after its bounds (drills.ts calls it while `d.stage` is set). `fire`: assault fire on the
  * move at a point; `radio`: a radio call of the unit.
  */
-export function stepClear(ctx: SimContext, state: SimState, u: Unit, d: Drill, events: EventSink, fire: (m: EntityId, at: { x: number; y: number }) => void, radio: (key: string) => void): void {
+export function stepClear(ctx: SimContext, state: SimState, u: Unit, d: Drill, events: EventSink, fire: (m: EntityId, at: { x: number; y: number; z?: number }) => void, radio: (key: string) => void): void {
   const D = ctx.catalog.behaviour.drills, tick = state.tick;
   const all = d.groups.flat().filter((m) => able(state, m)).sort((a, b) => a - b);
   const moving = (m: EntityId) => (state.mover.get(m)?.waypoints.length ?? 0) > 0;
@@ -440,7 +522,12 @@ export function stepClear(ctx: SimContext, state: SimState, u: Unit, d: Drill, e
           const fuse = ctx.catalog.ammo[d.ammo]?.explosive?.fuseSeconds ?? 4;
           d.burstTick = tick + secondsToTicks(fuse);
           // (Thrown from in line with the opening: a step aside, out of the burst's way through it.)
-          if (d.aside) { const t = state.transform.req(m); goTo(ctx, state, m, d.aside[0], d.aside[1], d.aside[2], t.heading, "crouching"); }
+          // (`clearSafe`: in the burst's reach where he threw from, and no step aside laid down or that place in its
+          // reach as well (0.6 m beside a door is in the line from a burst deep in the room): to a place out of it.)
+          const bi = buildingIndex(ctx, d.building!), az = roomCentre(ctx, bi, d.rooms![d.room!]!).z;
+          const safeAside = d.aside !== undefined && (D.clearSafe === undefined || d.aimAt === undefined || !burstReach(ctx, d.aimAt[0], d.aimAt[1], az)(d.aside[0], d.aside[1], d.aside[2]));
+          if (d.aside && safeAside) { const t = state.transform.req(m); goTo(ctx, state, m, d.aside[0], d.aside[1], d.aside[2], t.heading, "crouching"); }
+          else if (D.clearSafe !== undefined && d.aimAt) { if (clearOfBurst(ctx, state, all, m, bi, d.aimAt[0], d.aimAt[1], az, d.rooms!.slice(0, d.room!), m) > 0 && d.aside) { const t = state.transform.req(m); goTo(ctx, state, m, d.aside[0], d.aside[1], d.aside[2], t.heading, "crouching"); } }
           setStage(state, d, "wait");
         } else prepareThrow(ctx, state, d, all);
         return;
@@ -452,9 +539,22 @@ export function stepClear(ctx: SimContext, state: SimState, u: Unit, d: Drill, e
       const pose = d.throwAt && d.throwAt[2] === 0 && indoorAt(ctx, d.throwAt[0], d.throwAt[1]) < 0 ? "standing" : "crouching";
       const t = state.transform.req(m);
       t.heading = atan2(aim.y - t.y, aim.x - t.x);
+      if (D.clearSafe !== undefined) {
+        // Second check 2026-12-03: no grenade while a man of the side is within its reach. The unit's men there are
+        // sent out of it once and waited for; a man who cannot go, or is not of the unit: in without a grenade.
+        const done = d.rooms!.slice(0, d.room!);
+        const noThrow = () => { d.burstTick = tick; setStage(state, d, "wait"); };
+        if (othersInReach(ctx, state, u.side, all, aim.x, aim.y, rc.z)) { noThrow(); return; }
+        const reach = burstReach(ctx, aim.x, aim.y, rc.z);
+        if (all.some((o) => { if (o === m) return false; const q = state.transform.req(o); return reach(q.x, q.y, q.z); })) {
+          if (d.awayTick === undefined) { d.awayTick = tick; if (clearOfBurst(ctx, state, all, m, bi, aim.x, aim.y, rc.z, done) > 0) noThrow(); }
+          else if (tick - d.awayTick >= secondsToTicks(D.clearSafe.waitS)) noThrow();
+          return;
+        }
+      }
       d.had = countOf(state, m, d.ammo);
       state.fire.delete(m);
-      clearOfBurst(ctx, state, all, m, bi, aim.x, aim.y, rc.z, d.rooms!.slice(0, d.room!));
+      if (D.clearSafe === undefined) clearOfBurst(ctx, state, all, m, bi, aim.x, aim.y, rc.z, d.rooms!.slice(0, d.room!));
       startAction(state, events, m, "grenade", secondsToTicks(ctx.catalog.shooting.grenades.throwSeconds), { ammo: d.ammo, x: aim.x, y: aim.y, pose, post: 1 });
       return;
     }

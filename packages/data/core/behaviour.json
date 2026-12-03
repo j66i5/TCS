@@ -304,7 +304,22 @@
     "clearEntrySeenM": 40,
     "clearKnownS": 60,
     "clearMoveAwayM": 12,
-    "clearStackNearM": 8
+    "clearStackNearM": 8,
+    "clearSafe": {
+      "fragM": 15,
+      "slackM": 0.8,
+      "waitS": 6,
+      "asideM": [
+        1.5,
+        -1.5,
+        3,
+        -3,
+        4.5,
+        -4.5
+      ],
+      "fireOwnM": 1.2,
+      "fireBeyondM": 12
+    }
   },
   "surrender": {
     "stepSeconds": 1,
@@ -626,6 +641,16 @@
     "claimQuietS": 60,
     "claimClearM": 250,
     "note": "Review 2026-11-24 problem 3, owner Q3 (2026-11-25): a battle that is decided ends. A side whose standing men (able, not routed, on the map) stay below spentShare of the men it has committed (on the map so far, less those saved by an exit) for spentForS, with no wave still to come, is spent: after noticeS of notice it loses; the end is called off only once it is back to spentCancelShare (a margin: routed men rallying and running again made it flap around a quarter). A side holding every objective uncontested, after contact and then none for quietS, wins the field: after noticeS of notice the scores decide (a defender holding them from the start also needs the enemy below defenderEnemyShare of its men). Claim victory (a player order): the side holds every objective uncontested (no objectives: the enemy spent or gone), no enemy standing within claimClearM of one, none to come, no contact for claimQuietS, and it leads on points. Game values, measured offline on 53 battles (11 % of battle time saved, no winner changed).",
+    "sources": [],
+    "confidence": "low"
+  },
+  "commander": {
+    "attack": {
+      "supportStartMarginM": 40,
+      "objectiveHouseFirst": true,
+      "clearHoldMaxS": 300
+    },
+    "note": "House clearing (2026-12-03; game values, low, the same for every side; read by the computer commander only, never by the sim): supportStartMarginM 40 m: the support line is laid at most as far from the objective as the side starts, less 40 m (the distance at which a squad counts as on its place), so a side that starts nearer than the commander's support distance no longer sneaks back first; objectiveHouseFirst: an objective whose point lies in a house with an interior and a way in is taken by clearing that house (stack, grenade, room by room), ordered whatever is known of the enemy in it; clearHoldMaxS 300 s: an objective that changes hands while that house is not cleared does not end the assault for up to 300 s (the order to go down and hold would end the drill), and the attack is not broken off for losses in that time.",
     "sources": [],
     "confidence": "low"
   }

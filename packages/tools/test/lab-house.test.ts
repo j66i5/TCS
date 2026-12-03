@@ -78,6 +78,17 @@ describe("house lab (showcase, review step 6)", () => {
     if (run.firstInS >= 0) expect(run.firstInS).toBeLessThanOrEqual(run.endS);
     const md = houseShowcaseMarkdown([run]);
     expect(md).toContain("a red man got into the house in");
+    // (House clearing 2026-12-03: the stages, and whether defenders were still inside when the first man got in.)
+    expect(["-", "close", "stack", "throw", "wait", "enter"]).toContain(run.stage);
+    expect(run.closestM).toBeGreaterThanOrEqual(0);
+    if (run.firstInS >= 0) expect(run.blueInAtEntry).toBeGreaterThanOrEqual(0); else expect(run.blueInAtEntry).toBe(-1);
+    if (run.clearObjS >= 0) expect(run.clearS).toBeGreaterThanOrEqual(0);
+    expect(md).toContain("Able defenders were still in the house when the first red man got in");
+    // (Second check 2026-12-03: red's hits on its own men, the men down by one, its hand grenades.)
+    expect(run.ownHits).toBeGreaterThanOrEqual(0);
+    expect(run.ownDown).toBeLessThanOrEqual(run.ownHits);
+    expect(run.grenades).toBeGreaterThanOrEqual(0);
+    expect(md).toContain("Red hit its own men");
     expect(md.split("\n").filter((l) => l.startsWith("| 2 |")).length).toBe(1);
   });
 });

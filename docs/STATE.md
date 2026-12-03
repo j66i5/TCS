@@ -15,7 +15,8 @@ stood here until today is kept unchanged in
 - The whole-game review of 2026-11-24 ([reviews/2026-11-24-game-review.md](reviews/2026-11-24-game-review.md)) found
   the parts good and the game not yet fun. The owner chose "fix and accept first": review steps 1-7, then his own
   play test, before any new milestone.
-- Checks: 1975 tests in 224 files plus 25 timing tests in 5 files (2026-12-03), golden replays, the test faction `xf`.
+- Checks: 1975 tests in 224 files plus 25 timing tests in 5 files (2026-12-03; 1987 in 225 on the branch
+  `claude/house-clear`), golden replays, the test faction `xf`.
 
 ## What is deployed
 - https://j66i5.github.io/TCS/ is built from `main` after every merge.
@@ -43,6 +44,9 @@ stood here until today is kept unchanged in
   main in the five runs since. Step 7 (this branch) goes further, see Next, item 1.
 
 ## Next, in this order
+0. **Push the branch `claude/house-clear` and open its pull request** (two commits on main `2e11dfb`: house clearing,
+   then its verification fixes with the goldens; all checks green except the timing tests and browser checks, not
+   run). It has no "return fire" half: that was planned and never built.
 1. **Merge review step 7 (branch `claude/plan-gates`, one commit, not pushed yet) and see the deploy succeed.** It
    holds this note, the ROADMAP statuses, the updated HOW_IT_WORKS and the CI timing change: the speed tests in a
    job of their own with floors scaled to the test machine's speed, the check job's limit 40 -> 60 minutes, the
@@ -62,11 +66,14 @@ stood here until today is kept unchanged in
    and, before any M13 work, faster auto-resolve: confirm with the owner after the play test.
 
 ## Open owner decisions
-- **House-clear showcase.** No attacker gets into a room in any of 24 seeds. Causes: the defender's commander keeps
-  half the squad outside, the attack does not cross the last 200 m, riflemen in the open neither see nor suppress
-  men at windows. A step of its own, or leave it? Also still true there: a side of six can be beaten within two
-  minutes when it loses half its men in a minute (5 of 16 seeds).
-- **Riflemen fire little.** They fire when they see an enemy, and most of the time they see none. Should men also
+- **House-clear showcase.** On the branch `claude/house-clear` (two commits, checked, goldens updated, not pushed)
+  an attacker gets into the house in 30 of 48 battles (0 before), always after the able defenders had left it, and
+  the clearing squad's hits on its own men are down from 55 to 10 (nobody put down by them). Still open: the
+  defender's commander keeps half the squad outside the house (put more inside?), and the attack is beaten at
+  100-190 m in the battles the defender wins. DECISIONS 2026-12-03, "the attack gets inside" and its
+  "Verification fixes".
+- **Riflemen fire little** (the planned "return fire toward its source" work was never built: no commit exists on
+  any branch). They fire when they see an enemy, and most of the time they see none. Should men also
   fire toward where incoming fire comes from when they are pinned hard or see nobody? (Platoon-ru seed 30: the
   defender fired 63 rounds against 2,587.)
 - **The vehicle half of review step 2 is not built.** Crews do not fire at enemy hulls they only hear, and hulls

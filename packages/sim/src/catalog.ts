@@ -507,6 +507,18 @@ export interface BehaviourDef {
     clearOfM: number; clearShieldM: number; clearThrowMinM: number; clearAimInM: number; clearStackRankM: number; clearThrowAsideM: number;
     clearEntrySeenW: number; clearEntrySeenM: number; clearKnownS: number; clearMoveAwayM: number; clearStackNearM: number;
     /**
+     * Second check 2026-12-03 (the clearing squad hit its own men: 30 hits in 16 house-clear battles; optional, without
+     * it the drill as before). No grenade goes into a room while a man of the side is within its reach: within
+     * `clearOfM` as before (a floor slab is no cover), and out to `fragM` with an open line to where it is aimed (a
+     * doorway, a window; the line is also drawn from `slackM` to each side of the aim, since a grenade rolls). The unit's men in reach are sent to a place out of it first (indoors a cleared room, outdoors
+     * one of `asideM` metres to the side of the line from the burst); the throw waits `waitS` for them, then, or at once
+     * if a man in reach cannot move or is not of the unit, the room is entered without a grenade. The thrower, in
+     * reach where he threw from, steps to such a place as well. Entry fire is aimed at the room's own floor, and held
+     * while a man of the side is within `fireOwnM` of the line from the muzzle to `fireBeyondM` past the point fired
+     * at, on whatever floor.
+     */
+    clearSafe?: { fragM: number; slackM?: number; waitS: number; asideM: number[]; fireOwnM: number; fireBeyondM: number };
+    /**
      * The immediate-action contact drill (review 2026-11-24 problem 2): a unit on foot on the move that comes under
      * fire anew (any contact rule but "back", which withdraws at once; not a crew or a missile or grenade-launcher team
      * on its way to its post) halts; each man goes down where he is in the lowest posture that has a line to where the
@@ -597,6 +609,18 @@ export interface BehaviourDef {
    * no claim).
    */
   battleEnd?: { quietS: number; noticeS: number; spentShare: number; spentForS: number; spentCancelShare: number; defenderEnemyShare: number; claimQuietS: number; claimClearM: number };
+  /**
+   * The computer commander's attack (house clearing 2026-12-03; read by the AI only, the sim never does; each key
+   * optional, without it the commander does what it did).
+   * `supportStartMarginM`: the support line is laid no farther from the objective than where the side starts, less this
+   * (it used to be `supportM` out even when the side started nearer: the squads sneaked back first).
+   * `objectiveHouseFirst`: when the objective's point lies in a house with an interior, the assault element is sent to
+   * clear that house (the sim's clearing drill) whatever is known of the enemy, before any other house and instead of
+   * an assault on the bare point. `clearHoldMaxS`: an objective that changed hands while that house is not yet cleared
+   * does not end the assault (its "hold" order would end the drill) for up to this long, and the attack is not broken
+   * off for losses meanwhile (as it is not once it holds).
+   */
+  commander?: { attack: { supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number } };
   consolidate?: {
     quietS: number; haltS: number; stepS: number; maxParallel: number; rangeM: number; beltsMin: number; magGap: number; packageGap: number;
     casualtyM: number; lowMags: number; takeS: number; leaveMags: number; nestHandM: number; nestCacheM: number; kitM: number; kitS: number;

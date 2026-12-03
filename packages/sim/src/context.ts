@@ -112,6 +112,9 @@ export interface VictoryRules {
   /** Review 2026-11-24 problem 3 (owner Q3): a decided battle ends early ("side-spent", "battle-decided";
    *  systems/battle-end.ts, `behaviour.battleEnd`). Absent or false: only the defeats above and the time limit. */
   decided?: boolean;
+  /** House clearing 2026-12-03: false = no "side-spent" end (a showcase that is to run on after the defender is
+   *  beaten down, until the field is decided or the time is up). Absent or true: as `decided` says. */
+  spent?: boolean;
 }
 
 export interface SimContext {

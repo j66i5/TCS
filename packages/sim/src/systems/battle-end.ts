@@ -184,7 +184,8 @@ export function battleEndSystem(ctx: SimContext, state: SimState, events: EventS
     return;
   }
   // A side spent (only one: both at once is left to the defeats and the time limit).
-  const spent = state.sides.filter((sd) => isSpent(ctx, state, sd.id, B.spentShare));
+  // (`rules.victory.spent` false: this end is switched off for the battle.)
+  const spent = ctx.rules.victory?.spent === false ? [] : state.sides.filter((sd) => isSpent(ctx, state, sd.id, B.spentShare));
   if (spent.length === 1) {
     state.ending = { reason: "side-spent", side: spent[0]!.id, sinceTick: now, endTick: now + Math.round(B.spentForS * TICK_HZ) + noticeT };
     if (B.spentForS <= 0) { state.ending.noticeTick = now; state.ending.endTick = now + noticeT; announce(ctx, state, events, state.ending, false); }

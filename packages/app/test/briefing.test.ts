@@ -176,6 +176,12 @@ describe("briefing: the model of every kind of battle the menu starts", () => {
     expect(m.role).toBe("ambush");
     expect(m.own.men).toBe(fightingMen(blue));
     expect(briefingKeys(m).filter((k) => !strings.has(k))).toEqual([]);
+    // (House clearing 2026-12-03: a battle whose "spent" end is switched off does not announce it; the others stay.)
+    const decided = { ...input, rules: { ...input.rules, victory: { ...input.rules.victory!, decided: true } } };
+    expect(briefingModel(decided, "blue", blue.start, { mapKey: "map.farmland", hullNameKey }).ends.some((x) => x.key === "brief.ends.spent")).toBe(true);
+    const noSpent = briefingModel({ ...decided, rules: { ...decided.rules, victory: { ...decided.rules.victory, spent: false } } }, "blue", blue.start, { mapKey: "map.farmland", hullNameKey });
+    expect(noSpent.ends.some((x) => x.key === "brief.ends.spent")).toBe(false);
+    expect(noSpent.ends.some((x) => x.key === "brief.ends.claim")).toBe(true);
     delete input.rules.victory;
     const plain = briefingModel(input, "blue", null, { mapKey: "map.farmland", hullNameKey });
     expect(plain.ends.map((x) => x.key).filter((k) => k === "brief.ends.spent" || k === "brief.ends.claim" || k === "brief.ends.broken")).toEqual([]);

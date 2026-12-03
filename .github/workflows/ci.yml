@@ -1,7 +1,19 @@
 # Continuous integration and deployment (SPEC 5.8).
 # Every push and pull request: typecheck, lint, data lint, tests (incl. determinism, golden replays,
-# performance floor, architecture guards) and a production build.
-# Pushes to main additionally deploy the build to GitHub Pages - only if every check passed.
+# architecture guards) and a production build in the job "check"; the performance floor in the job "perf".
+# Pushes to main additionally deploy the build to GitHub Pages - only if both jobs passed.
+#
+# Timeouts come from measured runs (the check job on main, 2026-11-17 to 12-03; the runners come in speed
+# classes, the slowest about half as fast as the fastest):
+# - check: the test step alone took 12 to 32 minutes in November and 34 minutes on a slow runner on 2026-12-03 (it
+#   grows with every milestone); the steps before it 1.5 to 3 minutes, the build seconds. With the timing tests
+#   (about 5 minutes) in the same job, such a run comes to 42 minutes: over the old limit of 40, with no test
+#   failed. 60 minutes is 1.6 times the slowest run now (37 minutes without the timing tests).
+# - perf: the timing tests took 2.7 to 5.4 minutes. A floor that fails is measured again, at most about 2 minutes
+#   more for each (a run with six floors measured again took 10.5 minutes on a busy 4-core machine). If most of
+#   the twelve floors fail at once, as a real slowdown of shared code would make them, the estimate is 15 to 18
+#   minutes on a slow runner. 20 minutes for the step, so that every floor still reports; 25 for the job (set-up
+#   about 1 minute).
 name: CI
 
 on:
@@ -19,7 +31,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -35,9 +47,6 @@ jobs:
         run: npm run lint:data
       - name: Tests (unit, determinism, golden replays, architecture)
         run: npm test
-      # Timing tests run on their own, one file at a time: other test files on the same cores slow them down.
-      - name: Performance floor
-        run: npm run test:perf
       - name: Build
         run: npm run build
         env:
@@ -47,6 +56,22 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: packages/app/dist
+
+  # Timing tests run in a job of their own, one file at a time: other test files on the same cores slow them down,
+  # and a slow test step must not eat their time. How they measure: packages/tools/test/perf-gate.ts.
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Performance floor
+        timeout-minutes: 20
+        run: npm run test:perf
 
   # D3 F2 cross-browser hash probe: replays the shoot-out golden in Node, Chromium, Firefox and WebKit and
   # reports which checkpoints match. Report only: it never fails the run and neither check nor deploy needs it.
@@ -81,7 +106,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: check
+    needs: [check, perf]
     runs-on: ubuntu-latest
     permissions:
       pages: write

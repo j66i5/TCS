@@ -153,7 +153,7 @@ Follows `medical.md`, with large slices split. About 15-17 sessions.
     save and load mid-battle. `windY` comment fixed (code and tests use south).
   - Tests: shared map cache for map-heavy tests, `isolate:false` for pure packages, `npm run test:quick`.
   - Software decisions (recorded, told to the owner): the six skipped pre-interiors goldens are deleted (they have
-    tested nothing since 2026-11-13; STATE lists this as open, so the report invites an objection) and the CLAUDE.md
+    tested nothing since 2026-11-13; STATE listed this as open (now in `docs/history/`), so the report invites an objection) and the CLAUDE.md
     gotcha updated; one short debt slot after every milestone.
   - STATE.md cut to 20 KB or less (stale "weak" list rewritten); a performance baseline recorded.
 - **Acceptance:** `npm test` ≤ 120 s, full check ≤ 4 min; 0 skipped tests; no golden change unless A2 (b).

@@ -22,7 +22,7 @@ Everything on `main` is merged, checked and deployed. M10 Medical is complete (r
    - phone numbers from `?perf=1` (photo and flat): they decide whether the sim moves to a worker;
    - Leutnant vs Oberleutnant for the Zugführer;
    - tank balance notes (Leopard never lost; T-72 losses only from Puma 30 mm);
-   - low-confidence values listed in STATE.md and `docs/research/low-confidence.md`.
+   - low-confidence values listed in `docs/research/low-confidence.md`.
 5. **Planned, not built**: military police and prisoners of war (ROADMAP, under M11).
 
 How to work (see CLAUDE.md): one branch per line of work; merge main before each PR; resolve DECISIONS/STATE

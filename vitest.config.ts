@@ -14,7 +14,11 @@ const MAP_CACHE = ["packages/tools/test/setup-map-cache.ts"];
 export default defineConfig({
   test: {
     environment: "node",
-    testTimeout: 60_000,
+    // A timeout cannot stop a running test here (battles do not yield): it only turns a slow pass into a failure.
+    // CI runners differ in speed by about 2 (the test step on 2026-12-03, same code: 34 min on one runner, 21 min
+    // on the next), so a test that passes in 60 s on a fast runner fails on a slow one (commander-clear's replay
+    // of a whole battle: 66 s, main's check of 2026-12-03, nothing deployed). The limit only has to catch a hang.
+    testTimeout: 180_000,
     projects: [
       { extends: true, test: { name: "pure", include: ["packages/{sim,data,ai,scenario,campaign}/test/**/*.test.ts"], isolate: false } },
       { extends: true, test: { name: "view", include: ["packages/{render,ui,app}/test/**/*.test.ts"], setupFiles: MAP_CACHE } },

@@ -12150,3 +12150,22 @@ golden replays (expected before the update) and the area-fire test above. After 
 seed, the two files run again: all pass. No timing test is in `npm test`; `npm run test:perf` was not run (it fails
 in this container on main too).
 
+
+### Second check of the verification fixes (2026-12-03, fresh seeds; documented, not changed)
+
+An independent re-measure on seeds the builder had not used found no major problem and six minor points:
+
+- **Balance on fresh seeds:** the attacker wins somewhat less often than on main on the checker's seeds; "balance not
+  swung" above rests on the builder's seeds only.
+- **Squads hold longer:** the price of the unhurt and leader factors is that a squad more often fights down to one or
+  two men before its first break (12 of 73 first breaks against 3 of 77 on main); breaks with no man lost fell from
+  12 of 77 to 3 of 73.
+- **Lone squad pattern:** the sudden-loss rule makes "third man down, break at once" the normal end of a lone six-man
+  squad in the attack lab's unsupported cases (27 and 28 of 40 at exactly 3 of 6 lost). Win counts there are unchanged.
+- **Cascade time:** `brokenSquadForS` (60 s) is multiplied by the same break-time factors as the other rules, so a
+  platoon whose leader is in hand needs 90 s, not 60 s as written above and in HOW_IT_WORKS / DATA_GUIDE.
+- **Sudden loss is a squad rule:** only the latest 8 losses are kept (`shock.recentMax`), so the rule cannot fire for
+  a unit of more than 16 men; platoons break by the panic rules past their loss floor.
+- **Area-fire test loosened against main:** `areafire.test.ts` now asks for two or more bursts (was more than two)
+  on seed 3, with a wider place check; a squad that breaks and runs in the gunner's sight is shot directly, so the
+  hull fires fewer area bursts at the place (two bursts on 2 of 6 seeds, one on the rest).

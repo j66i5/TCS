@@ -46,8 +46,8 @@ stood here until today is kept unchanged in
 1. **Merge review step 7 (branch `claude/plan-gates`, one commit, not pushed yet) and see the deploy succeed.** It
    holds this note, the ROADMAP statuses, the updated HOW_IT_WORKS and the CI timing change: the speed tests in a
    job of their own with floors scaled to the test machine's speed, the check job's limit 40 -> 60 minutes, the
-   default test limit 60 -> 180 s (DECISIONS 2026-12-03). The open pull request #126 raises the limit of the one
-   test that failed; this branch covers that test too, so #126 can be merged or closed, either is fine.
+   default test limit 60 -> 180 s (DECISIONS 2026-12-03). Pull request #126 (merged) had already raised the limit of the one
+   test that failed and the check job to 60 minutes.
 2. **Review step 6 part 2.** Fragment and air-burst calibration, concealment of a laid ambush, radio leftovers (the
    drone call's timer, "unable" with no reason). Started and set aside unfinished: one commit, not reviewed, on the
    local branch `claude/infantry-realism-part2-wip` (`2943574`, not pushed). Check every line of it before use. It

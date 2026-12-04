@@ -430,6 +430,28 @@ export interface MountedAssaultDef {
   coverSearchM?: number; coverSeconds?: number; laneHalfWidthM?: number; laneBeyondM?: number; fireHysteresisM?: number; blindFollowM?: number;
 }
 
+/**
+ * Held house 2026-12-04: the computer commander's attack on a house that is held (every key optional; read by the AI
+ * only). `assaultTolerance`: while an assault squad is in its clearing drill on the objective's house within
+ * `assaultToleranceM` of it, the attack is broken off for losses only above this share (instead of the faction's
+ * `casualtyToleranceBeforeWithdrawal`). `windowFire`: the base of fire, with no enemy known near the objective to fire
+ * at, fires at the windows of the objective's house that face it (covering fire, each man his own window, at most
+ * look the base's fire is ordered). `liftAtDoorM`: once a man of the assault squad is within this of the house, or its drill
+ * has stacked at the door, the base of fire's men whose fire is aimed into the house get a new aim (a known enemy
+ * outside it, at least `shiftClearM` from it: a shift) or cease fire (a lift); fire into the house is not ordered
+ * again while that lasts.
+ */
+export interface HouseAttackDef {
+  assaultTolerance?: number; assaultToleranceM?: number; windowFire?: boolean; liftAtDoorM?: number; shiftClearM?: number;
+  /** The support-by-fire places for an objective that is a house are judged by their lines of fire to its windows
+   *  (those facing the place, every floor), and these depths (m, added to the support distance: negative = nearer)
+   *  and offsets aside (m) are tried beside the commander's own. */
+  supportDepthsM?: number[]; supportAsideM?: number[];
+  /** A man of the base of fire with no line of fire to an enemy near the objective nor to any window of the house
+   *  moves to the nearest spot with a line to a window: these distances (m) to either side of him, and ahead. */
+  lineStepM?: number[];
+}
+
 export interface BehaviourDef {
   suppression: { nearMissRadiusM: number; perRound: number; energyRefJ: number; blastFactor: number; blastRadiusScale: number; decayPerS: number; max: number; heavyEnergyCap?: number };
   morale: MoraleDef;
@@ -517,6 +539,12 @@ export interface BehaviourDef {
      * while a man of the side is within `fireOwnM` of the line from the muzzle to `fireBeyondM` past the point fired
      * at, on whatever floor.
      */
+    /** Held house 2026-12-04 (optional; systems/lift.ts): fire is lifted off a house a unit of the side is going
+     *  into, from when its clearing drill has stacked at the door or a man of it is within `nearM` of the stack point. */
+    clearLift?: { nearM: number; inside?: boolean };
+    /** Held house 2026-12-04 (optional): no grenade into a room where the clearing squad knows only men who have
+     *  given up (it goes in without one). */
+    clearSpare?: boolean;
     clearSafe?: { fragM: number; slackM?: number; waitS: number; asideM: number[]; fireOwnM: number; fireBeyondM: number };
     /**
      * The immediate-action contact drill (review 2026-11-24 problem 2): a unit on foot on the move that comes under
@@ -620,12 +648,31 @@ export interface BehaviourDef {
    * does not end the assault (its "hold" order would end the drill) for up to this long, and the attack is not broken
    * off for losses meanwhile (as it is not once it holds).
    */
-  commander?: { attack: { supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number } };
+  commander?: {
+    attack: {
+      supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number;
+      /** Held house 2026-12-04, see `HouseAttackDef`. */
+      house?: HouseAttackDef;
+    };
+    /**
+     * Held house 2026-12-04, the computer commander's defence of a house (optional; read by the AI only).
+     * `objectiveHouse`: when the objective it holds lies in a house with an interior and a way in, `garrisonShare` of
+     * the group holding it (at least `garrisonMin` men, at most `roomMax` a room, default 2) take windows of that house,
+     * all round and on every floor, before anyone is sited elsewhere; with `keep` the commander does not move them
+     * out again (to see a lost enemy, to fall back, to re-site after a burst, to counter-attack) while their squad is
+     * not broken, and sends a garrison man found outside back to his window.
+     */
+    defence?: { objectiveHouse?: { garrisonShare: number; garrisonMin: number; keep: boolean; roomMax?: number } };
+  };
   consolidate?: {
     quietS: number; haltS: number; stepS: number; maxParallel: number; rangeM: number; beltsMin: number; magGap: number; packageGap: number;
     casualtyM: number; lowMags: number; takeS: number; leaveMags: number; nestHandM: number; nestCacheM: number; kitM: number; kitS: number;
   };
   surrender: {
+    /** Held house 2026-12-04 (optional): a scared or cut-off man inside a building gives up only to an enemy within
+     *  this of him, or one inside his building within `caughtEnemyM` (absent: `caughtEnemyM` / `brokenFlankedEnemyM`
+     *  through the walls, as before). */
+    indoorCaughtM?: number;
     stepSeconds: number; downedEnemyM: number; comradeNearM: number; caughtEnemyM: number; attackerDownedEnemyM: number; attackerPanicGivesUp: boolean; captureM: number;
     /** Morale rework 2026-11-15: a broken, outflanked unit (not attacking) gives up together with a known enemy this close (absent/0: never). */
     brokenFlankedEnemyM?: number;
@@ -839,6 +886,13 @@ export interface BehaviourDef {
      * of straight away from the threat; his unit keeps out of that house for houseReenterSeconds (its own rules).
      * Only contacts located within houseContactErrM (or a quarter of their distance) count (a sound is vague).
      */
+    /** Held house 2026-12-04 (optional; systems/house.ts): a unit not broken with at least `minMen` able men in a
+     *  house holds it: no leaving for enemies on two sides or an enemy inside, a trap only after bursts worth
+     *  `trapBursts`. Absent: the leaving rules alone. */
+    houseHold?: { minMen: number; trapBursts: number;
+      /** A man of a unit holding a house does not leave it for a casualty or to bring ammunition outside it while
+       *  his unit was fired on within this many seconds (absent: he goes, as before). */
+      errandQuietS?: number };
     houseLeave: boolean; houseTrapBursts: number; houseTrapSeconds: number; houseHeavyKg: number; houseHeavyCount: number; houseBurstNearM: number;
     houseEnemySeconds: number; houseFightM: number; houseFlankM: number; houseFlankDeg: number; houseFlankSeconds: number;
     houseLeaveM: [number, number]; houseLeaveDeg: number; houseLeaveMode: string; houseReenterSeconds: number; houseContactErrM: number;
@@ -1007,7 +1061,11 @@ export interface MoraleDef {
    * there he cowers where he is instead of running out (`stay`); a unit with at least `heldShare` of its able men on
    * foot indoors needs `breakFactor` times as long with half its men panicked before it breaks.
    */
-  building?: { damp: number; stay: boolean; heldShare: number; breakFactor: number };
+  building?: { damp: number; stay: boolean; heldShare: number; breakFactor: number;
+    /** Held house 2026-12-04 (optional): when a unit breaks, its men who are inside a building stay there, routed
+     *  (lying down, no order reaches them; they give up when the enemy is on them) instead of running out into the
+     *  open. */
+    routStay?: boolean };
 }
 
 /** An off-map fire support asset (M6.5c mortars, M8.4 artillery). */

@@ -205,7 +205,8 @@
       "damp": 0.75,
       "stay": true,
       "heldShare": 0.5,
-      "breakFactor": 3
+      "breakFactor": 3,
+      "routStay": true
     }
   },
   "effects": {
@@ -305,6 +306,11 @@
     "clearKnownS": 60,
     "clearMoveAwayM": 12,
     "clearStackNearM": 8,
+    "clearLift": {
+      "nearM": 25,
+      "inside": true
+    },
+    "clearSpare": true,
     "clearSafe": {
       "fragM": 15,
       "slackM": 0.8,
@@ -326,6 +332,7 @@
     "downedEnemyM": 50,
     "comradeNearM": 30,
     "caughtEnemyM": 30,
+    "indoorCaughtM": 8,
     "attackerDownedEnemyM": 25,
     "attackerPanicGivesUp": false,
     "brokenFlankedEnemyM": 50,
@@ -547,6 +554,11 @@
     "hurryMode": "run",
     "hurryFiredOnSeconds": 0,
     "hurryQuietSeconds": 10,
+    "houseHold": {
+      "minMen": 2,
+      "trapBursts": 4,
+      "errandQuietS": 120
+    },
     "houseLeave": true,
     "houseTrapBursts": 2,
     "houseTrapSeconds": 30,
@@ -648,9 +660,27 @@
     "attack": {
       "supportStartMarginM": 40,
       "objectiveHouseFirst": true,
-      "clearHoldMaxS": 300
+      "clearHoldMaxS": 300,
+      "house": {
+        "assaultTolerance": 0.5,
+        "assaultToleranceM": 60,
+        "windowFire": true,
+        "liftAtDoorM": 25,
+        "shiftClearM": 40,
+        "supportDepthsM": [-30, -60],
+        "supportAsideM": [60, -60, 80, -80],
+        "lineStepM": [5, 10, 15, 20]
+      }
     },
-    "note": "House clearing (2026-12-03; game values, low, the same for every side; read by the computer commander only, never by the sim): supportStartMarginM 40 m: the support line is laid at most as far from the objective as the side starts, less 40 m (the distance at which a squad counts as on its place), so a side that starts nearer than the commander's support distance no longer sneaks back first; objectiveHouseFirst: an objective whose point lies in a house with an interior and a way in is taken by clearing that house (stack, grenade, room by room), ordered whatever is known of the enemy in it; clearHoldMaxS 300 s: an objective that changes hands while that house is not cleared does not end the assault for up to 300 s (the order to go down and hold would end the drill), and the attack is not broken off for losses in that time.",
+    "defence": {
+      "objectiveHouse": {
+        "garrisonShare": 1,
+        "garrisonMin": 3,
+        "keep": true,
+        "roomMax": 2
+      }
+    },
+    "note": "House clearing (2026-12-03; game values, low, the same for every side; read by the computer commander only, never by the sim): supportStartMarginM 40 m: the support line is laid at most as far from the objective as the side starts, less 40 m (the distance at which a squad counts as on its place), so a side that starts nearer than the commander's support distance no longer sneaks back first; objectiveHouseFirst: an objective whose point lies in a house with an interior and a way in is taken by clearing that house (stack, grenade, room by room), ordered whatever is known of the enemy in it; clearHoldMaxS 300 s: an objective that changes hands while that house is not cleared does not end the assault for up to 300 s (the order to go down and hold would end the drill), and the attack is not broken off for losses in that time. Held house (2026-12-04; game values, low, the same for every side; all optional, without a key the rule before). The commander's: defence.objectiveHouse: when the objective the defence holds is a house with an interior, the group holding it garrisons it: garrisonShare 1 of its men (at least garrisonMin 3) take windows of that house first (all round, every floor, at most roomMax 2 a room), and with keep the commander does not move them out again (to see a lost enemy, to fall back, to re-site, to counter-attack) while their squad is not broken; a garrison man found outside goes back to his window. attack.house: assaultTolerance 0.5 replaces the faction's loss tolerance while an assault squad's clearing drill is within assaultToleranceM 60 m of the house; windowFire: the base of fire aims at the house's windows, not its middle; supportDepthsM / supportAsideM: support places are also tried that much nearer and aside and chosen by their lines of fire to the windows facing them; lineStepM: a base-of-fire man with no line to any window steps aside by these distances; liftAtDoorM 25 m: once the clearing squad has stacked at the door or a man of it is that near, no fire into the house is ordered and men firing into it are shifted to an enemy known outside it at least shiftClearM 40 m from own men, else lifted. The sim's (they bind the player's men too): soldier.houseHold: a unit that is not broken with at least minMen 2 able men in a house holds it: enemies on two sides and an enemy inside are no reason to leave, a trap needs bursts worth trapBursts 4 (not houseTrapBursts 2; a mortar bomb counts 2), and a man does not leave the house for a casualty or ammunition outside while his unit was fired on within errandQuietS 120 s (this changes the owner's leave rule of 2026-11-14 for units that still hold); morale.building.routStay: men of a unit that breaks who are inside a building stay there lying down, routed, instead of running into the open; surrender.indoorCaughtM 8 m: for a man indoors only an enemy within 8 m or inside his building is 'on him'; drills.clearLift: once a clearing drill has stacked at a door, or a man of it is within nearM 25 m of the stack point, men of other units of that side do not fire at a point or a man inside that house, and with inside neither into a house an able man of another unit of their side stands in (a man in that house himself still fights in it); drills.clearSpare: no grenade into a room where the squad knows only men who have given up.",
     "sources": [],
     "confidence": "low"
   }

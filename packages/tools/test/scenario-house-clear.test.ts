@@ -1,6 +1,7 @@
 /** M7.5e polish: the `house-clear` scenario (one squad holds a house, two attack it, both under the AI commander). */
 import { describe, expect, it } from "vitest";
 import { buildingAt, createSim, hashState, hypot2, indoorAt, isAble, runBattle } from "@tcs/sim";
+import { withoutHeldHouse } from "../src/labs/house";
 import { getScenario, loadData } from "../src/scenarios";
 
 const data = loadData();
@@ -29,8 +30,8 @@ describe("house-clear scenario (M7.5e)", () => {
     expect(input.rules.support).toEqual([{ side: "red", he: 12, smoke: 4 }]);
   });
 
-  it("the defence's commander puts some men in the house and keeps at least two outside", () => {
-    const input = sc.build(data, 1, 120);
+  /** Blue's able men in a house and outside one, 120 s in. */
+  function at120(input: ReturnType<typeof sc.build>): { inside: number; outside: number } {
     let inside = 0, outside = 0;
     runBattle(input, {
       controllers: sc.controllers!(input),
@@ -43,6 +44,17 @@ describe("house-clear scenario (M7.5e)", () => {
         }
       },
     });
+    return { inside, outside };
+  }
+
+  it("the defence's commander garrisons the house: the squad is in it (held house 2026-12-04)", () => {
+    const { inside, outside } = at120(sc.build(data, 1, 120));
+    expect(inside).toBeGreaterThanOrEqual(5);
+    expect(outside).toBeLessThanOrEqual(1);
+  });
+
+  it("under the rules before that step it puts some men in the house and keeps at least two outside", () => {
+    const { inside, outside } = at120(withoutHeldHouse(sc.build(data, 1, 120)));
     expect(inside).toBeGreaterThanOrEqual(1);
     expect(outside).toBeGreaterThanOrEqual(2);
   });

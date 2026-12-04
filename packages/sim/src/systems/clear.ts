@@ -314,14 +314,17 @@ function aimPoints(ctx: SimContext, bi: number, r: number, p: ThrowPlace, near: 
  * to each place in turn, starting at `d.tried`), sent there; none: straight in.
  */
 function prepareThrow(ctx: SimContext, state: SimState, d: Drill, all: readonly EntityId[]): void {
-  const bi = buildingIndex(ctx, d.building!), r = d.rooms![d.room!]!;
+  const bi = buildingIndex(ctx, d.building!), r = d.rooms![d.room!]!, D0 = ctx.catalog.behaviour.drills;
   const places = throwPlaces(ctx, bi, d, r);
   const holders = all.filter((m) => !isCowering(state.soldier.req(m)) && state.soldier.req(m).impair.canUseArms && handGrenade(ctx, state, m) !== null);
   delete d.thrower; delete d.throwAt; delete d.ammo; delete d.burstTick; delete d.aimAt; delete d.aside; delete d.awayTick;
   // (His comrades staying in the rooms already cleared: no burst close to them.)
   const b = ctx.map.buildings[bi]!, done = d.rooms!.slice(0, d.room!);
   const stay = all.filter((m) => { const t = state.transform.req(m); return indoorAt(ctx, t.x, t.y) === bi && done.includes(roomAt(b, floorAtZ(b, t.z), t.x, t.y)); });
-  for (let i = d.tried ?? 0; i < places.length; i++) {
+  // (Held house 2026-12-04, `clearSpare`: the squad knows men who have given up in that room and no other enemy
+  // there: no grenade, they go in.)
+  const spare = D0.clearSpare === true && roomGivenUp(ctx, state, all, bi, r);
+  for (let i = d.tried ?? 0; !spare && i < places.length; i++) {
     const p = places[i]!;
     let man = -1, md = Infinity;
     for (const m of holders) { const t = state.transform.req(m); const dd = hypot2(t.x - p.x, t.y - p.y) + Math.abs(t.z - p.z) * 3; if (dd < md) { md = dd; man = m; } }
@@ -342,6 +345,21 @@ function prepareThrow(ctx: SimContext, state: SimState, d: Drill, all: readonly 
   // (No throw into it: the men go in under their own fire.)
   d.burstTick = state.tick;
   setStage(state, d, "wait");
+}
+
+/**
+ * Do these men know (seen or reported within `clearKnownS`) a man who has given up in room `r` of building `bi`, and
+ * no enemy still fighting there (exported for tests)?
+ */
+export function roomGivenUp(ctx: SimContext, state: SimState, men: readonly EntityId[], bi: number, r: number): boolean {
+  const b = ctx.map.buildings[bi]!, keep = secondsToTicks(ctx.catalog.behaviour.drills.clearKnownS);
+  let gaveUp = false;
+  for (const m of men) for (const c of state.soldier.req(m).contacts) {
+    if (c.cls === "vehicle" || c.kind === "heard" || state.tick - c.tick > keep || indoorAt(ctx, c.x, c.y) !== bi || roomAt(b, floorAtZ(b, c.z ?? 0), c.x, c.y) !== r) continue;
+    if (c.surrendered === true) gaveUp = true;
+    else if (c.down !== true) return false;
+  }
+  return gaveUp;
 }
 
 /**

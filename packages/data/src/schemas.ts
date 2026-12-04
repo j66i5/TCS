@@ -484,7 +484,7 @@ export const BehaviourFile = withProv({
     unit: nums(["shakenValue", "shakenShare", "pinnedShare", "brokenPanicShare", "brokenValue", "brokenForS", "minBreakSeconds", "earlyBreakLossShare", "brokenSquadShare", "topBreakLossShare", "topBreakLossShareDefence", "flankStepSeconds", "flankSpanDeg", "flankRearDeg", "flankM", "contactM", "bondLeaderLost", "bondUncared", "bondEvacuated"], { brokenPanicForS: Num(0, 3600).optional(), brokenPanicLossFactor: Num(0, 1).optional(), brokenUnhurtFactor: Num(1, 100).optional(), brokenLeaderFactor: Num(1, 100).optional(), brokenPanicRateMax: Num(1, 100).optional(), brokenSuddenLossShare: Num(0, 1).optional(), brokenSquadRestShare: Num(0, 1).optional(), brokenSquadForS: Num(0, 3600).optional() }),
     rally: nums(["rangeM", "seconds", "spacingS", "minMorale", "maxSuppression", "targetBelowMorale", "shockCut", "strain", "squadSeconds", "squadRangeM", "squadShare", "radioSpacingS", "reliefShowS"]),
     effects: nums(["shakenAimFactor"]),
-    building: z.object({ damp: Num(0, 2), stay: z.boolean(), heldShare: Num(0, 1), breakFactor: Num(1, 100) }).strict().optional(),
+    building: z.object({ damp: Num(0, 2), stay: z.boolean(), heldShare: Num(0, 1), breakFactor: Num(1, 100), routStay: z.boolean().optional() }).strict().optional(),
   }).strict(),
   effects: z.object({ pinnedFireRateFactor: Num(0, 1), shakenFireRateFactor: Num(0, 1) }).strict(),
   stepSeconds: Num(0.05, 10),
@@ -510,6 +510,7 @@ export const BehaviourFile = withProv({
     clearEntryMen: z.number().int().min(1).max(20), clearStackOffM: Num(0, 10), clearStackAsideM: Num(0, 10), clearAfterBurstS: Num(0, 30), clearStackWaitS: Num(0, 600), clearThrowWaitS: Num(0, 600), clearRoomS: Num(1, 600), clearTimeoutS: Num(1, 3600), clearMinMen: z.number().int().min(1).max(20),
     clearOfM: Num(0, 50), clearShieldM: Num(0, 50), clearThrowMinM: Num(0, 50), clearAimInM: Num(0, 10), clearStackRankM: Num(0.3, 10), clearThrowAsideM: Num(0, 10), clearEntrySeenW: Num(0, 1000), clearEntrySeenM: Num(0, 500), clearKnownS: Num(0, 600), clearMoveAwayM: Num(0, 100), clearStackNearM: Num(0, 100),
     /** Second check 2026-12-03: own men kept out of the clearing drill's grenades and entry fire. See BehaviourDef.drills.clearSafe. */
+    clearLift: z.object({ nearM: Num(0, 500), inside: z.boolean().optional() }).strict().optional(), clearSpare: z.boolean().optional(),
     clearSafe: z.object({ fragM: Num(0, 100), slackM: Num(0, 10).optional(), waitS: Num(0, 120), asideM: z.array(Num(-20, 20)).max(12), fireOwnM: Num(0, 10), fireBeyondM: Num(0, 50) }).strict().optional(),
     /** The immediate-action contact drill (review 2026-11-24 problem 2); the contact* values are the fallback for a
      *  faction's doctrine of the same names. */
@@ -522,7 +523,7 @@ export const BehaviourFile = withProv({
   }).strict(),
   /** Surrender (M6.6, owner 2026-11-12): the same for every side. 0 switches a rule off. */
   surrender: z.object({
-    stepSeconds: Num(0.1, 10), downedEnemyM: Num(0, 500), comradeNearM: Num(0, 500), caughtEnemyM: Num(0, 500), attackerDownedEnemyM: Num(0, 500), attackerPanicGivesUp: z.boolean(), captureM: Num(0, 50),
+    stepSeconds: Num(0.1, 10), downedEnemyM: Num(0, 500), comradeNearM: Num(0, 500), caughtEnemyM: Num(0, 500), indoorCaughtM: Num(0, 500).optional(), attackerDownedEnemyM: Num(0, 500), attackerPanicGivesUp: z.boolean(), captureM: Num(0, 50),
     /** Morale rework 2026-11-15: a broken, outflanked unit of the defence gives up together with an enemy this close (0 = never). */
     brokenFlankedEnemyM: Num(0, 500).optional(),
     fetchWithinM: Num(0, 500), fetchQuietSeconds: Num(0, 600), fetchTimeoutSeconds: Num(1, 3600),
@@ -664,6 +665,7 @@ export const BehaviourFile = withProv({
      *  max(lullSpareShare x full, its charge + a quarter of full). */
     power: z.object({ installedMin: Num(0, 1), swapBelowShare: Num(0, 1), lullSpareShare: Num(0, 1), note: z.string().optional() }).strict().optional(),
     droneHide: z.object({ triggerM: Num(0, 3000), freezeTriggerM: Num(0, 3000), freezeSeconds: Num(0, 600), maxFreezeSeconds: Num(0, 3600), freezeCooldownSeconds: Num(0, 3600), searchM: Num(0, 200), hideSeconds: Num(0, 3600), mode: z.string(), moveBeyondM: Num(0, 3000) }).strict().optional(),
+    houseHold: z.object({ minMen: z.number().int().min(1).max(50), trapBursts: Num(0, 100), errandQuietS: Num(0, 3600).optional() }).strict().optional(),
     houseLeave: z.boolean(), houseTrapBursts: Num(0, 50), houseTrapSeconds: Num(0, 600), houseHeavyKg: Num(0, 100), houseHeavyCount: Num(0, 10), houseBurstNearM: Num(0, 20),
     houseEnemySeconds: Num(0, 120), houseFightM: Num(0, 50), houseFlankM: Num(0, 2000), houseFlankDeg: Num(0, 180), houseFlankSeconds: Num(0, 120),
     houseLeaveM: z.tuple([Num(0, 500), Num(0, 500)]), houseLeaveDeg: Num(0, 180), houseLeaveMode: z.string(), houseReenterSeconds: Num(0, 3600), houseContactErrM: Num(0, 1000),
@@ -709,7 +711,15 @@ export const BehaviourFile = withProv({
   commander: z.object({
     attack: z.object({
       supportStartMarginM: Num(0, 1000).optional(), objectiveHouseFirst: z.boolean().optional(), clearHoldMaxS: Num(0, 3600).optional(),
+      house: z.object({
+        assaultTolerance: Num(0, 1).optional(), assaultToleranceM: Num(0, 1000).optional(), windowFire: z.boolean().optional(),
+        liftAtDoorM: Num(0, 500).optional(), shiftClearM: Num(0, 500).optional(),
+        supportDepthsM: z.array(Num(-1000, 1000)).max(12).optional(), supportAsideM: z.array(Num(-1000, 1000)).max(12).optional(), lineStepM: z.array(Num(0, 200)).max(8).optional(),
+      }).strict().optional(),
     }).strict(),
+    defence: z.object({
+      objectiveHouse: z.object({ garrisonShare: Num(0, 1), garrisonMin: z.number().int().min(0).max(50), keep: z.boolean(), roomMax: z.number().int().min(1).max(10).optional() }).strict().optional(),
+    }).strict().optional(),
     note: z.string().optional(), sources: z.array(z.string()).optional(), confidence: z.enum(["high", "medium", "low"]).optional(),
   }).strict().optional(),
 });

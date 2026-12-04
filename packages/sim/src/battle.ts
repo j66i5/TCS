@@ -141,6 +141,10 @@ export interface ForceInput {
   /** M12.0b: the side's plan in the battle (scenario kinds, SPEC 6.9), for its commander (AI or the player's briefing).
    *  The simulation does not read it. Absent: the plan follows from `posture` and the objectives (every battle before). */
   plan?: ForcePlan;
+  /** Held house 2026-12-04: where this side's commander expects the enemy from (a point on the map), set by a
+   *  scenario whose defender does not start at a map edge. The simulation does not read it. Absent: the commander's
+   *  own rule (the map edge farthest from where the side starts). */
+  expectFrom?: { x: number; y: number };
   /** M11.1: crates and cans of this side on the ground: each a cache (M11.3: an entity with a place, a container and
    *  a `cache` record of this side). `point`: the supply point of the side's nearest platoon. */
   caches?: { x: number; y: number; load: ItemStack[]; point?: boolean }[];

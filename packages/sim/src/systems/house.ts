@@ -19,6 +19,12 @@
  * `houseReenterSeconds`; a man of the unit still inside then (he was fighting in his room) follows when he can. An
  * order to the unit after it left makes the rule look at the house afresh (a trap then needs a burst since the
  * order). A unit that could send nobody out (`Unit.leaveTry`) reports nothing and looks again after `houseLeaveRetryS`.
+ *
+ * HOLDING A HOUSE (held house 2026-12-04, optional `soldier.houseHold`; absent: the rules above alone). A unit that is
+ * not broken and has at least `minMen` able men in the house (or on their way in) holds it: enemies on two sides are
+ * no reason to leave (a house is held all round), an enemy inside is fought from the rooms (nobody runs out past him),
+ * and it is a trap only after bursts worth `trapBursts` (a mortar bomb still counts `houseHeavyCount`). Once the unit
+ * breaks or fewer men are left, the rules above apply again.
  */
 import { onAir } from "../comms";
 import type { Contact, HouseLeaveReason, SoldierState, Unit } from "../components";
@@ -191,6 +197,8 @@ export function houseThreat(ctx: SimContext, state: SimState, s: SoldierState, u
       keepFreshest(KNOWN, c);
     }
   }
+  const HH = S.houseHold;
+  const holds = HH !== undefined && holdsHouse(unit, men.length, HH.minMen);
   const bearings: number[] = [], near: EntityId[] = [];
   let inside: Contact | null = null;
   for (const c of KNOWN) {
@@ -199,6 +207,8 @@ export function houseThreat(ctx: SimContext, state: SimState, s: SoldierState, u
     if (d > 0.5) { bearings.push(atan2(dy, dx)); near.push(c.target); }
     if (!inside && c.kind === "seen" && c.cls !== "vehicle" && tick - c.tick <= enemyTicks && indoorAt(ctx, c.x, c.y) === bi) inside = c;
   }
+  // (Held house: they fight him from their rooms.)
+  if (inside && holds) inside = null;
   if (inside) {
     const fight: EntityId[] = [];
     for (const o of men) { const t = state.transform.req(o); if (indoorAt(ctx, t.x, t.y) === bi && inHisRoom(ctx, bi, t, inside, S.houseFightM)) fight.push(o); }
@@ -206,13 +216,14 @@ export function houseThreat(ctx: SimContext, state: SimState, s: SoldierState, u
   }
   const hd = s.houseDanger;
   // (`trapSince`: after an order put the unit back in a house it left, only a burst since counts it a trap again.)
-  const trap = hd !== undefined && hd.building === b.id && hd.tick > trapSince && tick - hd.tick <= secondsToTicks(S.houseTrapSeconds) && hd.n >= S.houseTrapBursts;
+  const trap = hd !== undefined && hd.building === b.id && hd.tick > trapSince && tick - hd.tick <= secondsToTicks(S.houseTrapSeconds) && hd.n >= (holds ? HH.trapBursts : S.houseTrapBursts);
   if (!trap && bearings.length === 0) return null;
   if (trap) {
     // (No enemy known close: the bursts come from where the house faces.)
     if (bearings.length === 0) { const front = unitFront(ctx, state, men, bi); if (front) bearings.push(atan2(front.y, front.x)); }
     return { reason: "trap", bearings, fight: [] };
   }
+  if (holds) return null;
   // Cut off: an enemy near (known lately) more than houseFlankDeg off another enemy the unit remembers, at any
   // distance: enemies on two sides of the house — two enemies, each where the unit last knew it (one man seen at two
   // places, or an old place of a man known elsewhere now, is not).
@@ -225,6 +236,28 @@ export function houseThreat(ctx: SimContext, state: SimState, s: SoldierState, u
     }
   }
   return null;
+}
+
+/** Does a unit with `menIn` able men in a house hold it (held house 2026-12-04)? Not broken, at least `minMen` in it. */
+export function holdsHouse(unit: Unit, menIn: number, minMen: number): boolean {
+  return !unit.broken && unit.morale?.state !== "broken" && menIn >= minMen;
+}
+
+/**
+ * Held house 2026-12-04 (`houseHold.errandQuietS`): does man `id` stay in the house his unit holds rather than go on an
+ * errand to (tx, ty) outside it (a casualty to treat, ammunition to bring)? Yes while his unit was fired on within
+ * `errandQuietS`. Errands inside the house go on.
+ */
+export function staysInHouse(ctx: SimContext, state: SimState, id: EntityId, tx: number, ty: number): boolean {
+  const HH = ctx.catalog.behaviour.soldier.houseHold;
+  if (HH?.errandQuietS === undefined || !mapHasInteriors(ctx)) return false;
+  const t = state.transform.get(id);
+  if (!t) return false;
+  const bi = indoorAt(ctx, t.x, t.y);
+  if (bi < 0 || indoorAt(ctx, tx, ty) === bi) return false;
+  const unit = state.unit.get(state.identity.get(id)?.unit ?? -1);
+  if (!unit || state.tick - (unit.ownFireTick ?? -1e9) > secondsToTicks(HH.errandQuietS)) return false;
+  return holdsHouse(unit, menIn(ctx, state, unit, bi).length, HH.minMen);
 }
 
 /** A way out candidate. */

@@ -128,9 +128,26 @@ function fieldDecided(ctx: SimContext, state: SimView, x: SideId): boolean {
   // (The defender in the lull before the attack holds everything too: it also needs the enemy beaten down.)
   if (defs.every((o) => o.holder === x)) {
     const e = sideStrength(state, enemy);
-    if (!(e.committed > 0 && e.standing < B.defenderEnemyShare * e.committed)) return false;
+    if (!(e.committed > 0 && e.standing < B.defenderEnemyShare * e.committed)) {
+      // (Held house 2026-12-04, `rules.victory.defenderClearM`: or the attack has drawn off.)
+      const clearM = ctx.rules.victory?.defenderClearM;
+      if (clearM === undefined || enemyStandsWithin(state, enemy, defs, clearM)) return false;
+    }
   }
   return true;
+}
+
+/** Does a man of `enemy` stand (able, not routed, on the map) within `r` of one of the objectives? */
+function enemyStandsWithin(state: SimView, enemy: SideId, defs: readonly { x: number; y: number }[], r: number): boolean {
+  const r2 = r * r;
+  // mounted: ok (an enemy aboard a hull near the objective stands there too)
+  for (const [id, ident] of state.identity.entries()) {
+    if (ident.side !== enemy || isAssetUnit(state, ident.unit)) continue;
+    const s = state.soldier.get(id), t = state.transform.get(id);
+    if (!s || !t || !isAble(s) || s.mental.behaviour === "routed" || isOffMapMan(state, s)) continue;
+    for (const o of defs) if ((t.x - o.x) * (t.x - o.x) + (t.y - o.y) * (t.y - o.y) <= r2) return true;
+  }
+  return false;
 }
 
 function radioAll(state: SimState, events: EventSink, key: string, params: Record<string, string | number>): void {
@@ -195,7 +212,7 @@ export function battleEndSystem(ctx: SimContext, state: SimState, events: EventS
   const x = fieldHolder(state);
   if (x === null || !fieldDecided(ctx, state, x)) return;
   const last = lastContactTick(state);
-  if (last <= 0 || now - last < Math.round(B.quietS * TICK_HZ)) return;
+  if (last <= 0 || now - last < Math.round((ctx.rules.victory?.quietS ?? B.quietS) * TICK_HZ)) return;
   state.ending = { reason: "battle-decided", side: x, sinceTick: now, noticeTick: now, endTick: now + noticeT };
   announce(ctx, state, events, state.ending, false);
   if (noticeT <= 0) endBattle(ctx, state, events, "battle-decided", null);

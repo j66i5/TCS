@@ -93,6 +93,9 @@ export interface SitingOptions {
    *  (default `SITING.seenVisibility`). */
   eyePosture?: "prone" | "crouching";
   seenVisibility?: number;
+  /** Held house 2026-12-04: houses (indices in map.buildings) other men hold: no outdoor place within `wallClearM`
+   *  of their walls, no window of them (their garrison is sited by `garrisonPlaces`). */
+  occupied?: readonly number[];
 }
 
 interface Cand {
@@ -218,7 +221,7 @@ export function siteDefence(ctx: SimContext, groups: readonly SitingGroup[], pts
       ? discs.some((a) => distToOutline(fp, a.x, a.y) <= a.r || pointInPolygon(fp, a.x, a.y))
       : distToOutline(fp, g.cx, g.cy) <= searchM || pointInPolygon(fp, g.cx, g.cy);
     if (useWindows) map.buildings.forEach((b, bi) => {
-      if (!b.interior || !nearHouse(b.footprint)) return;
+      if (!b.interior || !nearHouse(b.footprint) || (opts.occupied?.includes(bi) ?? false)) return;
       for (const c of windowsOf(bi)) if (!g.ring || hypot2(c.x - g.ring.x, c.y - g.ring.y) <= g.ring.r + S.windowRingSlackM) out.push(c);
     });
     return out;
@@ -243,6 +246,7 @@ export function siteDefence(ctx: SimContext, groups: readonly SitingGroup[], pts
   };
   /** An outdoor spot is fine if it is clear of the walls of every occupied house. */
   const clearOfHouses = (x: number, y: number): boolean => {
+    for (const bi of opts.occupied ?? []) if (distToOutline(map.buildings[bi]!.footprint, x, y) < S.wallClearM) return false;
     for (const bi of inHouse.keys()) if (distToOutline(map.buildings[bi]!.footprint, x, y) < S.wallClearM) return false;
     return true;
   };

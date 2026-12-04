@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { assaultGoesOn, lossesBreakOff, objectiveHouse, supportDistance } from "@tcs/ai";
 import { createSim, hypot2, indoorAt, isAble, ownNearFire, runBattle, type BattleInput, type Order } from "@tcs/sim";
+import { withoutHeldHouse } from "../src/labs/house";
 import { getScenario, loadData } from "../src/scenarios";
 
 const data = loadData();
@@ -30,7 +31,8 @@ function without(input: BattleInput): BattleInput {
 
 describe("the rules alone", () => {
   it("the data has them", () => {
-    expect(sc.build(data, 1, 60).catalog.behaviour.commander?.attack).toEqual({ supportStartMarginM: 40, objectiveHouseFirst: true, clearHoldMaxS: 300 });
+    // (Held house 2026-12-04 added the `house` block: its own test, held-house.test.ts.)
+    expect(sc.build(data, 1, 60).catalog.behaviour.commander?.attack).toMatchObject({ supportStartMarginM: 40, objectiveHouseFirst: true, clearHoldMaxS: 300 });
   });
 
   it("support line: the commander's distance, but never behind the start less the margin; no margin: as before", () => {
@@ -140,11 +142,14 @@ describe("in the house-clear scenario", () => {
   });
 
   it("the battle does not end when the one defending squad breaks or is spent", () => {
-    expect(sc.build(data, 1, 60).rules.victory).toEqual({ casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false });
+    // (Held house 2026-12-04 added `quietS` and `defenderClearM`: held-house.test.ts.)
+    expect(sc.build(data, 1, 60).rules.victory).toMatchObject({ casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false });
   });
 
-  // Seed 14: the defender breaks early and the attack comes on.
-  const input = sc.build(data, 14, 480);
+  // Seed 14: the defender breaks early and the attack comes on. Under the rules these tests are about, those of
+  // 2026-12-03 alone: with the held-house rules of 2026-12-04 the defence of this seed stays in the house and beats
+  // the attack off before the door (that step's own battle test: held-house.test.ts, seed 9).
+  const input = withoutHeldHouse(sc.build(data, 14, 480));
   const now = battle(input);
 
   it("every assault red orders names the objective's house (the clearing drill), none goes at the bare point", () => {

@@ -31,7 +31,8 @@ import {
   cacheHolds, carrierHitNear, dismountDistance, dismountSpot, mountedAssaultDef, threatMenFor, siteSupportPost, supportPost, supportReachM, type VehicleState,
 } from "@tcs/sim";
 import { approachPoints, seenShare, siteDefence, siteOverwatch, type SitingGroup } from "./siting";
-import { assaultGoesOn, lossesBreakOff, objectiveHouse, supportDistance } from "./house-attack";
+import { assaultGoesOn, breakOffTolerance, lossesBreakOff, objectiveHouse, supportDistance, windowAims } from "./house-attack";
+import { garrisonCount, garrisonPlaces, heldHouse, keepsHouse } from "./house-defence";
 import { isArmourSection, overwatchBounds, tankSections, TANKS, tankVehicles, type TanksMemory } from "./tanks";
 import { recoveryCalls } from "./recovery";
 import { logisticsOrders, type LogisticsMemory } from "./logistics";
@@ -161,10 +162,18 @@ export const COMMANDER = { stepSeconds: 5, /** Morale rework 2026-11-15: no new 
   reserve: { minSquads: 3, backM: 60, commitStrength: 0.6, commitSeconds: 90 },
   baseBound: { maskedLooks: 2, everySeconds: 40, stepM: 60, minM: 150, turnDeg: [20, 40, 60], shiftM: 250, stepAsideM: [3, -3, 6, -6, 9, -9], stepAsideSeconds: 30 } } as const;
 
+/** Held house 2026-12-04 (game value, low): a garrison man outside his house is sent back to his window at most this often. */
+const GARRISON_BACK_S = 30;
+
 type Phase = "start" | "ride" | "advance" | "recon" | "assault" | "second" | "hold" | "withdraw";
 interface Memory extends TanksMemory, LogisticsMemory {
   /** House clearing 2026-12-03: the objective (index) held while its house is not cleared, and since which tick. */
   clearHold?: [number, number];
+  /** Held house 2026-12-04 (defence): the men who garrison the held objective's house (ids, ascending), its index in
+   *  map.buildings, and per man when he was last sent back to his window. */
+  garrison?: number[]; garrisonHouse?: number; garrisonBack?: Record<string, number>;
+  /** Held house 2026-12-04 (attack): base-of-fire men whose fire into the house was lifted or shifted this time at the door. */
+  lifted?: number[];
   phase: Phase; phaseTick: number; target: number; lastFire: number; lastAssault: Record<string, number>; pulledBack: number[]; counterTick: number; lastGrenade?: Record<string, number>; lastHe?: number; lastSmoke?: number;
   /** M7.2 ride and dismount: the last vehicle hit it has seen (polled `lastHitTick`), squads and men ordered out,
    *  vehicles waiting for their squad to get back in during a withdrawal. */
@@ -238,6 +247,9 @@ export interface AttackStats {
    *  house of the objective's ring, `reserveExploit`). */
   reserveKept: number; reserveCommitted: number; committedBeforeTake: number; reserveExploit?: number;
   baseBounds: number; inLineLooks?: number; stepped?: number;
+  /** Held house 2026-12-04: base-of-fire men whose fire into the objective's house was lifted when the assault
+   *  element reached its door (no other enemy to fire at) or shifted to an enemy outside it; fire orders at windows. */
+  lifts?: number; shifts?: number; windowFire?: number; lineSteps?: number;
 }
 /** Sight realism step 5: what a commander did to see a lost enemy again (from its saved memory). */
 export interface ReacquireStats {
@@ -385,6 +397,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
    *  from where the side starts. */
   const front0 = (): number => {
     const main = objectives[0]!;
+    // (Held house 2026-12-04: the scenario may say where the attack is expected from, `ForceInput.expectFrom`.)
+    if (force.expectFrom !== undefined) return atan2(force.expectFrom.y - main.y, force.expectFrom.x - main.x);
     const edges = [[0, H / 2], [W, H / 2], [W / 2, 0], [W / 2, H]] as const;
     const far = edges.reduce((a, e) => (hypot2(e[0] - sx, e[1] - sy) > hypot2(a[0] - sx, a[1] - sy) ? e : a));
     return atan2(far[1] - main.y, far[0] - main.x);
@@ -776,7 +790,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
       // (Only a blind man who sees none of them where he is may shift: if there is none, nothing to work out — review
       // fix, a cost bound; the others are anchored where they are.)
       // (M11: a man in a dug fighting position keeps it: a prepared defence does not leave its holes to look.)
-      const shift = blind.filter((m) => !seesNow(m) && !inPosition(m));
+      // (Held house 2026-12-04: nor does a man of the garrison leave his window to look.)
+      const shift = blind.filter((m) => !seesNow(m) && !inPosition(m) && !keepsHouse(mem.garrison, m, false, input.catalog.behaviour.commander?.defence));
       if (shift.length === 0) return;
       // (A squad blind as a whole for `longBlindSeconds` may reach as far as a follow, within the ring plus `longRingM`.)
       const longBlind = allBlind && men.every((m) => !fresh(m, RQ.longBlindSeconds));
@@ -888,6 +903,11 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
       const N = COMMANDER.night, dark = view.environment.light < N.belowLight;
       // House clearing 2026-12-03: the attack's rules from data (absent: as before).
       const ATK = input.catalog.behaviour.commander?.attack;
+      const DEF = input.catalog.behaviour.commander?.defence;
+      /** Held house 2026-12-04: is he a man of the garrison the commander leaves in its house (his squad not broken)? */
+      const garrisonMan = (m: EntityId): boolean => { const u = view.unit.get(view.identity.get(m)?.unit ?? -1); return keepsHouse(mem.garrison, m, u?.broken === true, DEF); };
+      /** ... and is he in that house now? */
+      const inGarrison = (m: EntityId): boolean => { const t = view.transform.get(m); return garrisonMan(m) && t !== undefined && indoorAt(ground(), t.x, t.y) === mem.garrisonHouse; };
       const sneakM = dark ? COMMANDER.sneakM * N.sneakFactor : COMMANDER.sneakM;
       const supportM = dark ? COMMANDER.supportM * N.supportFactor : COMMANDER.supportM;
       /** One illumination round over (x, y), by the mortars, else the artillery (not while its battery is moving;
@@ -1073,7 +1093,26 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
           const front = mem.front = front0();
           const placed = new Set<EntityId>();
           mem.sited ??= {};
-          for (const p of siteDefence(ground(), groups, approachPoints(ground(), main.x, main.y, front))) {
+          const approach = approachPoints(ground(), main.x, main.y, front);
+          // Held house 2026-12-04: the held objective's house is the position. A garrison of the group that holds
+          // it takes its windows first (all round, every floor); the rest are sited as before, clear of its walls.
+          const garrisoned: { x: number; y: number; bi: number; z: number }[] = [];
+          const hb = DEF?.objectiveHouse ? heldHouse(ground(), main.x, main.y, DEF) : -1;
+          if (hb >= 0 && DEF?.objectiveHouse) {
+            const g = groups.filter((gr) => gr.ring !== undefined && gr.ring.x === main.x && gr.ring.y === main.y).sort((a, b) => b.men.length - a.men.length)[0];
+            if (g) {
+              const gp = garrisonPlaces(ground(), hb, g.men, approach, garrisonCount(g.men.length, DEF.objectiveHouse), DEF.objectiveHouse.roomMax ?? 2);
+              for (const p of gp) {
+                mem.sited[String(p.id)] = [p.x, p.y, p.building, p.windowIndex];
+                order(p.id, { kind: "occupy", building: p.building, windowIndex: p.windowIndex, mode: "walk" });
+                placed.add(p.id);
+                garrisoned.push({ x: p.x, y: p.y, bi: hb, z: p.z });
+              }
+              if (gp.length > 0) { mem.garrison = gp.map((p) => p.id).sort((a, b) => a - b); mem.garrisonHouse = hb; }
+              g.men = g.men.filter((m) => !placed.has(m.id));
+            }
+          }
+          for (const p of siteDefence(ground(), groups.filter((g) => g.men.length > 0), approach, undefined, garrisoned.length > 0 ? { taken: garrisoned, occupied: [hb] } : {})) {
             mem.sited[String(p.id)] = [p.x, p.y, p.building ?? -1, p.windowIndex ?? -1];
             if (!p.move) continue;
             // (M7.5e: a window place is one man's occupy order, at a walk.)
@@ -1108,6 +1147,9 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
           if (f <= 0 || mem.pulledBack.includes(sq)) continue;
           const men = members(view, sq).filter((m) => able(view.soldier.get(m) as SoldierState | undefined) && view.transform.has(m) && (view.soldier.get(m) as SoldierState).mount === undefined);
           if (men.length === 0) continue;
+          // (Held house 2026-12-04: a squad with half its able men in the house it garrisons holds it; the house is
+          // its cover, as a dug position is.)
+          if (men.filter(inGarrison).length * 2 >= men.length) continue;
           // (Under fire it cannot answer: no man of it firing, losses, fired on for a while.)
           const su = view.unit.get(sq);
           const up = members(view, sq).filter((m) => { const s = view.soldier.get(m); return s !== undefined && !isOut(s); }).length;
@@ -1164,6 +1206,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
           if (!u || !lh || u.drill || (mem.houseLeft ??= {})[String(sq)] === lh.tick) continue;
           const men = members(view, sq).filter((m) => { const s = view.soldier.get(m) as SoldierState | undefined; return able(s) && s!.mount === undefined && s!.impair.canWalk && view.transform.has(m); })
             .sort((a, b) => a - b).map((m) => { const t = view.transform.get(m)!; return { id: m, x: t.x, y: t.y }; });
+          // (Held house 2026-12-04: the garrison's men still in their house keep their windows.)
+          for (let k = men.length - 1; k >= 0; k--) if (inGarrison(men[k]!.id)) men.splice(k, 1);
           if (men.length === 0) { mem.houseLeft[String(sq)] = lh.tick; continue; }
           if (tick - lh.tick < COMMANDER.houseResiteSeconds * 60 && men.some((m) => (view.mover.get(m.id)?.waypoints.length ?? 0) > 0)) continue;
           mem.houseLeft[String(sq)] = lh.tick;
@@ -1172,10 +1216,30 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
           const e = enemyCentre(cx, cy, men.map((m) => m.id));
           const toward = e ? atan2(e.y - o.y, e.x - o.x) : mem.front;
           for (const p of siteDefence(ground(), [{ men, cx, cy }], rallyView(o, toward), F.rallySiteM, { windows: false })) {
-            (mem.sited ??= {})[String(p.id)] = [p.x, p.y, -1, -1];
+            // (Held house 2026-12-04: a garrison man keeps his window as his sited place: he goes back to it below.)
+            if (!garrisonMan(p.id)) (mem.sited ??= {})[String(p.id)] = [p.x, p.y, -1, -1];
             if (p.move) order(p.id, { kind: "move", waypoints: [{ x: p.x, y: p.y, mode: "run" }], facing: Number.isNaN(p.facing) ? toward : p.facing });
           }
           if (mem.resited) delete mem.resited[String(sq)];
+        }
+        // Held house 2026-12-04: a garrison man found outside his house (back from an errand, out after a burst) goes
+        // back to his window: once his squad may enter the house again, no enemy is known in it, he is halted and
+        // not busy, at most every `garrisonBackS`.
+        if (mem.garrison !== undefined && mem.garrisonHouse !== undefined && DEF?.objectiveHouse?.keep === true) {
+          const gh = mem.garrisonHouse, hid = input.map.buildings[gh]!.id, S = input.catalog.behaviour.soldier;
+          const enemyIn = all.some((m) => knownMen(m).some((c) => tick - c.tick <= 30 * 60 && indoorAt(ground(), c.x, c.y) === gh));
+          const backAt = mem.garrisonBack ??= {};
+          if (!enemyIn) for (const m of mem.garrison) {
+            const s = view.soldier.get(m) as SoldierState | undefined, t = view.transform.get(m), p = mem.sited?.[String(m)];
+            const u = view.unit.get(view.identity.get(m)?.unit ?? -1);
+            if (!u || !t || !p || p[2] !== hid || !able(s) || committed(s) || s!.mount !== undefined || !s!.impair.canWalk || !garrisonMan(m)) continue;
+            if (u.drill || mem.pulledBack.includes(view.identity.get(m)!.unit) || indoorAt(ground(), t.x, t.y) === gh || (view.mover.get(m)?.waypoints.length ?? 0) > 0) continue;
+            if (s!.mental.behaviour === "pinned" || s!.mental.behaviour === "panicked") continue;
+            if (u.leftHouse !== undefined && u.leftHouse.building === hid && tick - u.leftHouse.tick < S.houseReenterSeconds * 60) continue;
+            if (tick - (backAt[String(m)] ?? -1e9) < GARRISON_BACK_S * 60) continue;
+            backAt[String(m)] = tick;
+            order(m, { kind: "occupy", building: p[2], windowIndex: p[3], mode: "run" });
+          }
         }
         // (The platoon headquarters' own men are a group of their own, as the squads.)
         reacquire(view, tick, [...topIds.map((id): [EntityId, EntityId[]] => [id, [...view.unit.get(id)!.members]]), ...squads.map((sq): [EntityId, EntityId[]] => [sq, members(view, sq)])], order, known, dark ? N.defenceRangeM : defenceRangeM);
@@ -1200,7 +1264,8 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
             && members(view, sq).filter((m) => able(view.soldier.get(m) as SoldierState | undefined)).length >= COMMANDER.fallback.counterMinMen);
           const best = [...fit].sort((a, b) => strength(b) - strength(a) || a - b)[0];
           // (Review nit: a squad still aboard is not sent into the mounted assault drill by the counter-attack.)
-          if (best !== undefined && riders(view, best).length === 0 && (fit.length + holding.length >= 2 || strength(best) >= 0.7)) {
+          // (Held house 2026-12-04: nor a squad that garrisons its house: it fights from there.)
+          if (best !== undefined && riders(view, best).length === 0 && !members(view, best).some(inGarrison) && (fit.length + holding.length >= 2 || strength(best) >= 0.7)) {
             order(best, { kind: "assault", x: main.x, y: main.y });
             mem.counterTick = tick;
           }
@@ -1247,7 +1312,21 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
       const vehiclesLost = ownVehicles.length > 0 && lostVehicles >= COMMANDER.vehicleLossShare * ownVehicles.length;
       // (House clearing 2026-12-03: nor while it holds the objective and is clearing its house, as in "hold".)
       const clearingHeld = mem.clearHold !== undefined && holds(mem.clearHold[0]);
-      if (lossesBreakOff(mem.phase, clearingHeld) && (down > tolerance || vehiclesLost)) {
+      // (Held house 2026-12-04: an assault squad in its clearing drill close to the objective's house: the attack is
+      // pressed home, broken off only above `house.assaultTolerance`.)
+      const pressing = (() => {
+        const HA = ATK?.house;
+        if (HA?.assaultTolerance === undefined) return false;
+        const oh = objectiveHouse(ground(), tgt.x, tgt.y, ATK);
+        if (oh < 0) return false;
+        const hid = input.map.buildings[oh]!.id;
+        return squads.some((sq) => {
+          const u = view.unit.get(sq), d = u?.drill;
+          if (!u || u.broken || !d || d.kind !== "clear" || d.building !== hid) return false;
+          return d.stage !== undefined || members(view, sq).some((m) => { const t = view.transform.get(m); return t !== undefined && able(view.soldier.get(m) as SoldierState | undefined) && hypot2(t.x - d.x, t.y - d.y) <= (HA.assaultToleranceM ?? 0); });
+        });
+      })();
+      if (lossesBreakOff(mem.phase, clearingHeld) && (down > breakOffTolerance(tolerance, pressing, ATK?.house) || vehiclesLost)) {
         // Squads within reach of their vehicle get back in (owner Q24); the others break contact on foot.
         mem.remount = [];
         const near = (uid: EntityId, men: EntityId[]): EntityId | undefined => {
@@ -1320,13 +1399,24 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
         mem.places = {};
         // (House clearing 2026-12-03: never behind where the side starts.)
         mem.placesD = supportDistance(supportM, hypot2(sx - tgt.x, sy - tgt.y), ATK?.supportStartMarginM);
+        // (Held house 2026-12-04, `house.supportDepthsM` / `supportAsideM`: the objective is a house: a place is
+        // judged by its lines of fire to the windows that face it, on every floor, and places nearer in and farther
+        // aside are tried too: a base of fire that cannot fire at the windows keeps nobody's head down.)
+        const HS = ATK?.house, oh0 = HS?.supportDepthsM !== undefined ? objectiveHouse(ground(), tgt.x, tgt.y, ATK) : -1;
+        const wAims = oh0 >= 0 ? windowAims(ground(), oh0) : [];
+        const depths = wAims.length > 0 ? [...COMMANDER.placeDepthsM, ...(HS?.supportDepthsM ?? [])] : COMMANDER.placeDepthsM;
+        const asides = wAims.length > 0 ? [...COMMANDER.placeAsideM, ...(HS?.supportAsideM ?? [])] : COMMANDER.placeAsideM;
         squads.forEach((sq, i) => {
           let best: [number, number] | null = null, bestScore = -1;
-          for (const dd of COMMANDER.placeDepthsM) for (const da of COMMANDER.placeAsideM) {
+          for (const dd of depths) for (const da of asides) {
             const lat = slot(i) + da, d = mem.placesD! + dd;
+            if (d < 0) continue;
             const x = clamp(tgt.x - ux * d - uy * lat, W), y = clamp(tgt.y - uy * d + ux * lat, H);
             if (navCostAt(foot, x, y) <= 0 || indoorAt(ground(), x, y) >= 0) continue;
-            const score = aims.reduce((a, t) => a + fireLine(x, y, t.x, t.y, 0.9), 0) - (Math.abs(dd) + Math.abs(da)) * 0.002;
+            const lines = wAims.length > 0
+              ? wAims.reduce((a, w) => a + ((x - w.x) * w.nx + (y - w.y) * w.ny > 0 ? fireLine(x, y, w.x, w.y, w.h) : 0), 0)
+              : aims.reduce((a, t) => a + fireLine(x, y, t.x, t.y, 0.9), 0);
+            const score = lines - (Math.abs(dd) + Math.abs(da)) * 0.002;
             if (score > bestScore) { bestScore = score; best = [x, y]; }
           }
           const p = lateral(slot(i));
@@ -2189,6 +2279,35 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
             }
             if (stepped > 0) att.stepped = (att.stepped ?? 0) + stepped;
           }
+          // Held house 2026-12-04 (`attack.house.liftAtDoorM`): the assault element is at the door of the objective's
+          // house (its clearing drill has stacked there, or a man of it is that near the stack point): the base of
+          // fire's men firing into the house shift to an enemy they know outside it (clear of their own men), or
+          // lift (the sim holds such fire, `drills.clearLift`); no fire into the house is ordered meanwhile.
+          const HA = ATK?.house;
+          const ohF = HA !== undefined ? objHouse() : -1;
+          const doorLift = ohF >= 0 && HA?.liftAtDoorM !== undefined && squads.some((sq) => {
+            const d = view.unit.get(sq)?.drill;
+            if (bases.includes(sq) || !d || d.kind !== "clear" || d.building !== input.map.buildings[ohF]!.id) return false;
+            return d.stage !== undefined || members(view, sq).some((m) => { const t = view.transform.get(m); return t !== undefined && able(view.soldier.get(m) as SoldierState | undefined) && hypot2(t.x - d.x, t.y - d.y) <= HA.liftAtDoorM!; });
+          });
+          const inObjHouse = (x: number, y: number) => ohF >= 0 && indoorAt(ground(), x, y) === ohF;
+          if (doorLift) {
+            const lifted = mem.lifted ??= [];
+            const ownFoot = all.filter((f) => { const s = view.soldier.get(f) as SoldierState | undefined; return able(s) && s!.mount === undefined && !bases.includes(view.identity.get(f)?.unit ?? -1); })
+              .map((f) => view.transform.get(f)).filter((x) => x !== undefined);
+            const clearM = Math.max(COMMANDER.liftM, HA?.shiftClearM ?? 0);
+            let k = 0;
+            for (const base of bases) for (const m of members(view, base)) {
+              const ft = view.fire.get(m), mt = view.transform.get(m);
+              if (!ft || !mt || !inObjHouse(ft.x, ft.y) || lifted.includes(m)) continue;
+              lifted.push(m);
+              const cands = knownMen(m).filter((c) => !inObjHouse(c.x, c.y) && hypot2(c.x - tgt.x, c.y - tgt.y) <= COMMANDER.baseBound.shiftM && !ownFoot.some((f) => hypot2(f.x - c.x, f.y - c.y) < clearM) && fireLine(mt.x, mt.y, c.x, c.y, 0.9) > 0)
+                .sort((a, b) => a.target - b.target);
+              const to = cands.length > 0 ? cands[k++ % cands.length]! : undefined;
+              if (to) { order(m, { kind: "fire", x: to.x, y: to.y, contact: to.target }); att.shifts = (att.shifts ?? 0) + 1; }
+              else att.lifts = (att.lifts ?? 0) + 1;
+            }
+          } else if (mem.lifted !== undefined) delete mem.lifted;
           if (bases.length > 0 && tick - mem.lastFire >= COMMANDER.refireSeconds * 60) {
             // Distribution of fire (balance pass 2026-11-13): each man of the base of fire at another enemy its men
             // know near the objective, at the full rate; fire lifts off an enemy its own men are close to (they
@@ -2203,8 +2322,10 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
                 if (hypot2(c.x - px, c.y - py) > r || targets.has(c.target)) continue;
                 targets.set(c.target, { x: c.x, y: c.y });
               }
-              return [...targets.entries()].sort((a, b) => a[0] - b[0]).filter(([, p]) => clear(p.x, p.y));
+              return [...targets.entries()].sort((a, b) => a[0] - b[0]).filter(([, p]) => clear(p.x, p.y) && !(doorLift && inObjHouse(p.x, p.y)));
             };
+            // (Held house 2026-12-04, `windowFire`: the windows of the objective's house, for a man with nobody to fire at.)
+            const wins = HA?.windowFire === true && ohF >= 0 && !doorLift && mem.target === 0 ? windowAims(ground(), ohF) : [];
             // One squad of the base keeps the other objective's garrison down while the main one is attacked
             // (it lies on the flank of the way in), when the base has two squads or more.
             const other = mem.target === 0 && objectives.length > 1 && !holds(1) && bases.length > 1 ? objectives[1]! : null;
@@ -2233,7 +2354,38 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
                 // (Not where all he knows there is protected people: he would refuse, Q-7.)
                 const spareM = input.catalog.medical?.protection.aimSpareM;
                 if (!done && spareM !== undefined && onlyProtectedAt(view.soldier.get(m)?.contacts ?? [], aim.x, aim.y, spareM)) done = true;
-                if (!done && clear(aim.x, aim.y) && fireLine(mt.x, mt.y, aim.x, aim.y, 0.5) > 0) order(m, { kind: "fire", x: aim.x, y: aim.y, heightM: 0.5 });
+                // (Held house: a window of the house that faces him and that he has a line to, each man the next one.)
+                if (!done && aim === tgt && wins.length > 0 && clear(aim.x, aim.y)) {
+                  for (let j = 0; j < wins.length && !done; j++) {
+                    const w = wins[(k + j) % wins.length]!;
+                    if ((mt.x - w.x) * w.nx + (mt.y - w.y) * w.ny <= 0 || fireLine(mt.x, mt.y, w.x, w.y, w.h) <= 0) continue;
+                    order(m, { kind: "fire", x: w.x, y: w.y, heightM: w.h });
+                    att.windowFire = (att.windowFire ?? 0) + 1;
+                    k += j + 1; done = true;
+                  }
+                }
+                // (Held house, `lineStepM`: no line to any window from where he lies: he moves to the nearest spot beside
+                // or ahead of him that has one, at most every `stepAsideSeconds`, and fires from there at the next look.)
+                if (!done && aim === tgt && wins.length > 0 && HA?.lineStepM !== undefined && mt.z === 0 && (view.mover.get(m)?.waypoints.length ?? 0) === 0
+                  && tick - ((mem.stepAside ??= {})[String(m)] ?? -1e9) >= COMMANDER.baseBound.stepAsideSeconds * 60) {
+                  const sb = view.soldier.get(m)!.mental.behaviour;
+                  const L = hypot2(tgt.x - mt.x, tgt.y - mt.y) || 1, fx = (tgt.x - mt.x) / L, fy = (tgt.y - mt.y) / L;
+                  const footG = navFor(ground(), "foot").grid, minM = input.catalog.behaviour.soldier.minSpacingM;
+                  const others = all.filter((f) => f !== m).map((f) => view.transform.get(f)).filter((x) => x !== undefined);
+                  if (sb !== "pinned" && sb !== "panicked") stepping: for (const fwd of [0, ...HA.lineStepM.filter((v) => v > 0)]) for (const off of HA.lineStepM.flatMap((v) => [v, -v])) {
+                    const x = mt.x + fx * fwd - fy * off, y = mt.y + fy * fwd + fx * off;
+                    if (x < 1 || y < 1 || x > W - 1 || y > H - 1 || navCostAt(footG, x, y) <= 0 || indoorAt(ground(), x, y) >= 0) continue;
+                    if (others.some((o) => hypot2(o.x - x, o.y - y) < minM)) continue;
+                    const w = wins.find((q) => (x - q.x) * q.nx + (y - q.y) * q.ny > 0 && fireLine(x, y, q.x, q.y, q.h) > 0);
+                    if (!w) continue;
+                    order(m, { kind: "move", waypoints: [{ x, y, mode: "run" }], facing: atan2(w.y - y, w.x - x) });
+                    mem.stepAside[String(m)] = tick;
+                    att.lineSteps = (att.lineSteps ?? 0) + 1;
+                    done = true;
+                    break stepping;
+                  }
+                }
+                if (!done && !(doorLift && aim === tgt) && clear(aim.x, aim.y) && fireLine(mt.x, mt.y, aim.x, aim.y, 0.5) > 0) order(m, { kind: "fire", x: aim.x, y: aim.y, heightM: 0.5 });
               }
             });
             mem.lastFire = tick;

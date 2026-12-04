@@ -137,8 +137,13 @@ function houseClearBattle(data: DataSet, seed: number, seconds: number): BattleI
       });
     });
   }
+  // (Held house 2026-12-04: the defender starts in the middle of the map, so its commander is told where the attack
+  // is expected from; its own rule, the map edge farthest from its start, pointed the wrong way in 19 of 24 seeds.)
+  input.forces.find((f) => f.side === "blue")!.expectFrom = { x: hx + HOUSE_CLEAR_FRONT_M, y: hy };
   input.rules.objectives = [{ id: "main", nameKey: "objective.main", x: hx, y: hy, radiusM: 30, points: 100, holder: "blue" }];
-  input.rules.victory = { casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false };
+  // (Held house 2026-12-04: decided after 120 s without contact instead of 180 s, and for the defender also once no
+  // attacker stands within 180 m of the house: an attack called off goes back to its start 200 m out.)
+  input.rules.victory = { casualtyPoints: 5, endOnDefeat: false, decided: true, spent: false, quietS: 120, defenderClearM: 180 };
   input.rules.support = [{ side: "red", he: 12, smoke: 4 }];
   return input;
 }

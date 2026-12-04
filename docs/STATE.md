@@ -1,6 +1,6 @@
 # State — handover note
 
-_Last updated: 2026-12-03 (review step 7, "close the plan gates": this note cut from 1029 lines to about two
+_Last updated: 2026-12-04 (held house, branch `claude/held-house`; before that 2026-12-03, review step 7, "close the plan gates": this note cut from 1029 lines to about two
 screens; it describes `main` at `6df1814`, pull request #125). The full text that
 stood here until today is kept unchanged in
 [history/STATE-until-2026-12-03.md](history/STATE-until-2026-12-03.md); the one before it in
@@ -15,8 +15,8 @@ stood here until today is kept unchanged in
 - The whole-game review of 2026-11-24 ([reviews/2026-11-24-game-review.md](reviews/2026-11-24-game-review.md)) found
   the parts good and the game not yet fun. The owner chose "fix and accept first": review steps 1-7, then his own
   play test, before any new milestone.
-- Checks: 1975 tests in 224 files plus 25 timing tests in 5 files (2026-12-03; 1987 in 225 on the branch
-  `claude/house-clear`), golden replays, the test faction `xf`.
+- Checks: 2032 tests in 227 files (2026-12-04, on the branch `claude/held-house`) plus the timing tests, golden
+  replays, the test faction `xf`.
 
 ## What is deployed
 - https://j66i5.github.io/TCS/ is built from `main` after every merge.
@@ -27,6 +27,11 @@ stood here until today is kept unchanged in
   a slow machine until the time-limit change lands (Next, item 1).
 
 ## Done last (review steps, newest first; details in DECISIONS under each date)
+- **Held house (2026-12-04, branch `claude/held-house`, not pushed).** A squad defending a house objective is put in
+  it and stays; men who hold a house no longer run out at the first trouble (the player's too); supporting fire
+  lifts when the assault is at the door. House-clear showcase, seeds 1-24: able defenders in the house at the first
+  entry in 12 battles (0 before), the house then cleared in 9; time-limit ends 10 -> 4; blue wins 15, red 9.
+  House clearing itself (the attack gets inside) was merged before it (#128).
 - **Step 6 part 1, infantry attack (2026-12-02/03, #124).** Ordered fire spreads over the known enemies, pinned men
   stay down, squads break by losses and panic and no longer at two minutes on the dot, a held building stiffens its
   men. A squad attacking a squad behind a wall, with a second squad firing in support: the attack succeeds in 87 of
@@ -44,9 +49,9 @@ stood here until today is kept unchanged in
   main in the five runs since. Step 7 (this branch) goes further, see Next, item 1.
 
 ## Next, in this order
-0. **Push the branch `claude/house-clear` and open its pull request** (two commits on main `2e11dfb`: house clearing,
-   then its verification fixes with the goldens; all checks green except the timing tests and browser checks, not
-   run). It has no "return fire" half: that was planned and never built.
+0. **Push the branch `claude/held-house` and open its pull request** (on main `30ad36a`; goldens updated; browser
+   checks not run). Ask the owner first about the one rule in it that changes a decision of his: a squad that still
+   holds a house no longer leaves it for an enemy on two sides, an enemy inside or two bursts (DECISIONS 2026-12-04).
 1. **Merge review step 7 (branch `claude/plan-gates`, one commit, not pushed yet) and see the deploy succeed.** It
    holds this note, the ROADMAP statuses, the updated HOW_IT_WORKS and the CI timing change: the speed tests in a
    job of their own with floors scaled to the test machine's speed, the check job's limit 40 -> 60 minutes, the
@@ -66,12 +71,14 @@ stood here until today is kept unchanged in
    and, before any M13 work, faster auto-resolve: confirm with the owner after the play test.
 
 ## Open owner decisions
-- **House-clear showcase.** On the branch `claude/house-clear` (two commits, checked, goldens updated, not pushed)
-  an attacker gets into the house in 30 of 48 battles (0 before), always after the able defenders had left it, and
-  the clearing squad's hits on its own men are down from 55 to 10 (nobody put down by them). Still open: the
-  defender's commander keeps half the squad outside the house (put more inside?), and the attack is beaten at
-  100-190 m in the battles the defender wins. DECISIONS 2026-12-03, "the attack gets inside" and its
-  "Verification fixes".
+- **Held house (2026-12-04, branch `claude/held-house`).** Three things for the owner. (1) A squad that still holds
+  a house (not broken, two men in it) stays when the enemy is on two sides or inside and needs bursts worth four,
+  not two, to call it a trap: this changes his leave rule of 2026-11-14, for his own squads too. In the trap lab
+  (two grenades in the house, then four mortar bombs through the roof) such a squad loses 16 of 48 men against 4 of
+  48 under the old rule. (2) The computer defender now puts the whole squad into the objective's house (it kept at
+  least two men outside before): the infantry platoon battle got harder for the attacker (the attacker wins 4 of 36, 8 of 36 before).
+  (3) Still open in the showcase: in 12 of 24 battles the attack never gets in, in half the entries the defenders
+  inside had already broken, and red's hits on its own men are 6 per 24 battles against a target of 5.
 - **Riflemen fire little** (the planned "return fire toward its source" work was never built: no commit exists on
   any branch). They fire when they see an enemy, and most of the time they see none. Should men also
   fire toward where incoming fire comes from when they are pinned hard or see nobody? (Platoon-ru seed 30: the

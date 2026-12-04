@@ -67,7 +67,8 @@ export function vehicleWanderController(side: SideId, seed: number, map: { width
 }
 export * from "./shootout";
 export * from "./commander";
-export { assaultGoesOn, lossesBreakOff, objectiveHouse, supportDistance, type AttackData } from "./house-attack";
+export { assaultGoesOn, breakOffTolerance, lossesBreakOff, objectiveHouse, supportDistance, windowAims, WINDOW_AIM_M, type AttackData } from "./house-attack";
+export { GARRISON, garrisonCount, garrisonPlaces, heldHouse, keepsHouse, type DefenceData, type GarrisonPlace, type ObjectiveHouseData } from "./house-defence";
 export { DRONE, droneUse, withDrones } from "./drone";
 export * from "./siting";
 export * from "./tanks";

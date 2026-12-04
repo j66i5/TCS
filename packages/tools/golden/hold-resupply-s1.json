@@ -80,10 +80,64 @@
   {
    "tick": 0,
    "issuer": "blue",
-   "target": 2,
+   "target": 6,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 3,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 7,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 9,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 8,
    "kind": "occupy",
    "building": 93,
    "windowIndex": 7,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 9,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 8,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 10,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 6,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 11,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 5,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "blue",
+   "target": 2,
+   "kind": "occupy",
+   "building": 99,
+   "windowIndex": 2,
    "mode": "walk"
   },
   {
@@ -93,12 +147,12 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 591,
-     "y": 443,
+     "x": 613,
+     "y": 445,
      "mode": "walk"
     }
    ],
-   "facing": 3.1324025679536365
+   "facing": 3.115613257450519
   },
   {
    "tick": 0,
@@ -117,89 +171,25 @@
   {
    "tick": 0,
    "issuer": "blue",
-   "target": 6,
-   "kind": "occupy",
-   "building": 99,
-   "windowIndex": 2,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
-   "target": 7,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 605,
-     "y": 475,
-     "mode": "walk"
-    }
-   ],
-   "facing": 3.115613257450519
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
-   "target": 8,
-   "kind": "occupy",
-   "building": 93,
-   "windowIndex": 3,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
-   "target": 9,
-   "kind": "occupy",
-   "building": 99,
-   "windowIndex": 3,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
-   "target": 10,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 615,
-     "y": 431,
-     "mode": "walk"
-    }
-   ],
-   "facing": -0.4773960459522901
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
-   "target": 11,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 621,
-     "y": 427,
-     "mode": "walk"
-    }
-   ],
-   "facing": -0.4928332029586714
-  },
-  {
-   "tick": 0,
-   "issuer": "blue",
    "target": 13,
    "kind": "occupy",
-   "building": 93,
-   "windowIndex": 8,
+   "building": 29,
+   "windowIndex": 4,
    "mode": "walk"
   },
   {
    "tick": 0,
    "issuer": "blue",
    "target": 14,
-   "kind": "occupy",
-   "building": 93,
-   "windowIndex": 2,
-   "mode": "walk"
+   "kind": "move",
+   "waypoints": [
+    {
+     "x": 597,
+     "y": 473,
+     "mode": "walk"
+    }
+   ],
+   "facing": 2.9485267982625767
   },
   {
    "tick": 0,
@@ -214,15 +204,10 @@
    "tick": 0,
    "issuer": "blue",
    "target": 16,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 599,
-     "y": 473,
-     "mode": "walk"
-    }
-   ],
-   "facing": -0.6054828014949211
+   "kind": "occupy",
+   "building": 29,
+   "windowIndex": 0,
+   "mode": "walk"
   },
   {
    "tick": 0,
@@ -231,12 +216,12 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 625,
-     "y": 487,
+     "x": 605,
+     "y": 473,
      "mode": "walk"
     }
    ],
-   "facing": -0.32735039835611607
+   "facing": -0.8328895121695749
   },
   {
    "tick": 0,
@@ -245,12 +230,12 @@
    "kind": "move",
    "waypoints": [
     {
-     "x": 613,
-     "y": 473,
+     "x": 599,
+     "y": 443,
      "mode": "walk"
     }
    ],
-   "facing": -0.9469825493576822
+   "facing": -0.0276590787194515
   },
   {
    "tick": 0,
@@ -347,42 +332,69 @@
    "target": 1,
    "kind": "drone",
    "op": "fly",
-   "x": 830.5632456386868,
-   "y": 455.08860801333367,
+   "x": 830.5375924935255,
+   "y": 455.58518436264563,
    "altM": 120
+  },
+  {
+   "tick": 4800,
+   "issuer": "blue",
+   "target": 6,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 3,
+   "mode": "run"
+  },
+  {
+   "tick": 4800,
+   "issuer": "blue",
+   "target": 8,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 7,
+   "mode": "run"
+  },
+  {
+   "tick": 9300,
+   "issuer": "blue",
+   "target": 10,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 6,
+   "mode": "run"
   }
  ],
  "checkpoints": {
-  "600": "7b184fc651e1a950",
-  "1200": "299d0b44b20124ef",
-  "1800": "81f0e9b9e76eb85d",
-  "2400": "f1061eaaa70a1544",
-  "3000": "2e4f7d2ffe4ffd30",
-  "3600": "dc1c3b6b20099110",
-  "4200": "71bf2a5dbea157d2",
-  "4800": "72579a76a921e4dc",
-  "5400": "af9f91c4338d137e",
-  "6000": "63c51bb24dfe4c53",
-  "6600": "209f81beca402a82",
-  "7200": "428db46088537b34",
-  "7800": "3d9deda312926fc7",
-  "8400": "453aaca9cc90c2a8",
-  "9000": "80ddd05273e36710",
-  "9600": "4ead240ba156fd1e",
-  "10200": "6a1cc46f9a3fa4fe",
-  "10800": "b1e69a56e180714f",
-  "11400": "3d5b2a0b28bd6ec4",
-  "12000": "e3d928b39059dda8",
-  "12600": "c94da8102d646077",
-  "13200": "301e9dc22a31ed32",
-  "13800": "7a97b6e37ffb7902",
-  "14400": "d3b9b1d3957822be",
-  "15000": "872e1c944a6c69f2",
-  "15600": "b9bf917d37e1678c",
-  "16200": "3d583ba1e9c18b4d",
-  "16800": "b7a7d6b7785dec91",
-  "17400": "67d0a29bb57b1208",
-  "18000": "93d9a235ebdc59d2"
+  "600": "3bff3f4d4860f86a",
+  "1200": "f9fbd011b1b638a7",
+  "1800": "e17950b5b4f11b8a",
+  "2400": "c6d829d64eaf7e75",
+  "3000": "cd572448a66c2389",
+  "3600": "05b034fbdd38e60f",
+  "4200": "bce9e208d942cab8",
+  "4800": "095d595107564d16",
+  "5400": "c801726c1982d90c",
+  "6000": "e4fcff9889f4b150",
+  "6600": "0402d38b1139b886",
+  "7200": "72d07f66ae5fd71b",
+  "7800": "4c2d5fad067509f9",
+  "8400": "2df0e23fd0e9a560",
+  "9000": "10b3dd1b678252ae",
+  "9600": "7334a616cc8f35a5",
+  "10200": "e7a926538e1621ff",
+  "10800": "d1e0e1158654f570",
+  "11400": "a882ab2500e2a029",
+  "12000": "f93e1a036ef7a053",
+  "12600": "961eaf29465d4241",
+  "13200": "c3d677900009f97e",
+  "13800": "a947dd393496c711",
+  "14400": "737614bbb9d5d392",
+  "15000": "a26ddc54c3c5ec77",
+  "15600": "12ee15c8732838a3",
+  "16200": "b92a40b2e1b01a91",
+  "16800": "6245b346c5c89c95",
+  "17400": "d15d394626e75c34",
+  "18000": "c67ea0fd79b057d0"
  },
- "catalogFingerprint": "aa22824d65b014dd"
+ "catalogFingerprint": "f96486bfc68d24c5"
 }

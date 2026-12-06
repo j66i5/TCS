@@ -19,6 +19,7 @@
  * Not from inside a house unless it is breached or large (owner Q20), nor with a wall right behind him or a
  * comrade in the danger zone behind the tube. A comrade nearby hands over a round when he has none left.
  */
+import { anyLift, fireLifted } from "./lift";
 import { registerActionHandler, startAction } from "../actions";
 import { inArc } from "../arc";
 import { lineBlocked, type AmmoRT } from "../ballistics";
@@ -218,9 +219,11 @@ export function launcherDecision(ctx: SimContext, state: SimState, events: Event
   const me = state.transform.req(id);
   const seen = secondsToTicks(AT.seenWithinSeconds);
   let best: { target: EntityId; x: number; y: number; z?: number } | null = null, bestScore = Infinity, bestAmmo = "";
+  const lifting = anyLift(ctx, state);
   for (const c of s.contacts) {
     if (c.kind !== "seen" || state.tick - c.tick > seen || spared(c) || c.wreck) continue; // (M10.7a: not a recognised ambulance or medic)
     if (!inArc(state, id, me, c.x, c.y)) continue; // (D4b: on his own only into the arc his unit defends)
+    if (lifting && fireLifted(ctx, state, id, c.x, c.y)) continue; // (held house, verification fix: a house his side is going into)
     const d = hypot2(c.x - me.x, c.y - me.y);
     if (d > Math.max(range, rangeP) || d < 15) continue;
     const isV = c.cls === "vehicle";

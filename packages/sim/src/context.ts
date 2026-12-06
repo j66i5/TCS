@@ -115,6 +115,12 @@ export interface VictoryRules {
   /** House clearing 2026-12-03: false = no "side-spent" end (a showcase that is to run on after the defender is
    *  beaten down, until the field is decided or the time is up). Absent or true: as `decided` says. */
   spent?: boolean;
+  /** Held house 2026-12-04, for one battle: `quietS` replaces `battleEnd.quietS` in the "battle-decided" end.
+   *  `defenderClearM`: a side that held every objective from the start is also decided when no enemy man stands
+   *  (able, not routed, on the map) within this of any objective (the attack has drawn off), not only when the enemy
+   *  is below `defenderEnemyShare`. Absent: the data's rule alone. */
+  quietS?: number;
+  defenderClearM?: number;
 }
 
 export interface SimContext {

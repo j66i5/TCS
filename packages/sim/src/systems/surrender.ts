@@ -41,7 +41,7 @@ import { isMounted } from "../mount";
 import { isAssetUnit } from "../offmap";
 import type { SoldierState, SurrenderReason } from "../components";
 import type { SimContext } from "../context";
-import { routeBetween, routeWaypoints } from "../interior-nav";
+import { indoorAt, mapHasInteriors, routeBetween, routeWaypoints } from "../interior-nav";
 import type { EventSink } from "../events";
 import { secondsToTicks, type EntityId } from "../ids";
 import { isAble, isConscious, isFit } from "../impair";
@@ -68,16 +68,21 @@ function topOf(state: SimState, unit: EntityId): EntityId {
   return u;
 }
 
-/** Squared distance from him to the nearest enemy he knows of (Infinity if none). */
-function nearestKnownEnemy2(ctx: SimContext, state: SimState, id: EntityId, s: SoldierState): number {
+/** Squared distance from him to the nearest enemy he knows of (Infinity if none; exported for tests). */
+export function nearestKnownEnemy2(ctx: SimContext, state: SimState, id: EntityId, s: SoldierState): number {
   const me = state.transform.req(id);
   const lost = secondsToTicks(ctx.catalog.behaviour.decisions.contactLostSeconds);
+  // (Held house 2026-12-04, `indoorCaughtM`: a man inside a building is caught by an enemy within that of him or one
+  // inside his building; an enemy farther off outside its walls is not "on him": that one counts as out of reach.)
+  const inM = ctx.catalog.behaviour.surrender.indoorCaughtM;
+  const bi = inM !== undefined && mapHasInteriors(ctx) ? indoorAt(ctx, me.x, me.y) : -1;
   let best = Infinity;
   for (const c of s.contacts) {
     if (c.kind === "heard" || c.surrendered === true || c.down === true || state.tick - c.tick > lost) continue;
     const es = state.soldier.get(c.target);
     if (!es || es.casualty !== "none") continue;
     const d2 = (c.x - me.x) * (c.x - me.x) + (c.y - me.y) * (c.y - me.y);
+    if (bi >= 0 && d2 > inM! * inM! && indoorAt(ctx, c.x, c.y) !== bi) continue;
     if (d2 < best) best = d2;
   }
   return best;

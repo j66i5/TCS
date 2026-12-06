@@ -3,9 +3,9 @@
  * is a house, each a pure function of what it is given, so that they can be tested without a battle. All values come
  * from data (`behaviour.commander.attack`, every key optional: without it the commander does what it did).
  */
-import { clearable, indoorAt, type SimContext } from "@tcs/sim";
+import { clearable, indoorAt, windowPlaces, type HouseAttackDef, type SimContext } from "@tcs/sim";
 
-export interface AttackData { supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number }
+export interface AttackData { supportStartMarginM?: number; objectiveHouseFirst?: boolean; clearHoldMaxS?: number; house?: HouseAttackDef }
 
 /**
  * How far from the objective the support line is laid: `supportM`, but never farther out than where the side starts
@@ -45,4 +45,25 @@ export function assaultGoesOn(house: number, taken: boolean, heldS: number, a: A
  */
 export function lossesBreakOff(phase: string, clearingHeld: boolean): boolean {
   return phase !== "withdraw" && phase !== "hold" && !clearingHeld;
+}
+
+/**
+ * Held house 2026-12-04: the share of its men down above which the attack is broken off: the faction's `base`, but
+ * `house.assaultTolerance` (if higher) while an assault squad presses its clearing drill home close to the
+ * objective's house (`pressing`).
+ */
+export function breakOffTolerance(base: number, pressing: boolean, h: HouseAttackDef | undefined): number {
+  return pressing && h?.assaultTolerance !== undefined ? Math.max(base, h.assaultTolerance) : base;
+}
+
+/** Held house 2026-12-04 (game value, low): covering fire at a window is aimed this high above its floor (a kneeling man's chest). */
+export const WINDOW_AIM_M = 1;
+
+/**
+ * Held house 2026-12-04: the points covering fire at house `bi` is aimed at, one per window place (where a man at
+ * that window is: just inside the wall), `h` above the ground (its floor's height + `WINDOW_AIM_M`), with the
+ * window's outward normal: a man fires at a window only from its own side.
+ */
+export function windowAims(ctx: SimContext, bi: number): { x: number; y: number; h: number; nx: number; ny: number }[] {
+  return windowPlaces(ctx, bi).map((w) => ({ x: w.x, y: w.y, h: w.z + WINDOW_AIM_M, nx: w.normalX, ny: w.normalY }));
 }

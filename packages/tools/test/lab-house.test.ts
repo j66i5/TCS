@@ -36,6 +36,22 @@ describe("house lab (leave)", () => {
   });
 });
 
+describe("house lab (leave, the squad holds the house: held house 2026-12-04)", () => {
+  const data = loadData();
+  const trap = houseLeaveRun(data, 1, "trap", true, true), enemy = houseLeaveRun(data, 1, "enemy", true, true), old = houseLeaveRun(data, 1, "trap", true);
+  it("prints the table", () => { console.log(houseLeaveMarkdown([trap, enemy, old])); });
+  it("two grenades are no trap for it: it leaves later than under the leave rule alone (bursts worth 6), or not at all", () => {
+    expect(old.firstOutS).toBeGreaterThan(0);
+    if (trap.firstOutS >= 0) expect(trap.firstOutS).toBeGreaterThan(old.firstOutS + 15);
+    // (The price, measured: the mortar bombs find the men still in the house.)
+    expect(trap.blueDown).toBeGreaterThanOrEqual(old.blueDown);
+  });
+  it("an enemy inside is no reason to leave", () => {
+    expect(enemy.seenInside).toBe(true);
+    expect(enemy.reasons).toEqual([]);
+  });
+});
+
 describe("house lab (clear)", () => {
   const data = loadData();
   const runs = [houseClearRun(data, 1, "empty"), houseClearRun(data, 2, "empty")];

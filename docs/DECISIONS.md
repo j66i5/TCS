@@ -12500,3 +12500,243 @@ battles for the own-hits rule, `ownNearFire` alone: 17 tests, 12 before), `lab-h
 `briefing.test.ts` (the switched-off end). No test was loosened. Not run: the timing tests (`npm run test:perf`) and
 the browser checks; a checker measured bench and bench-vehicles three times each against main with no difference
 before these fixes, and the new per-round test runs only for entry fire inside a house.
+
+## 2026-12-04 — Held house: the defence stays, the attack clears it
+
+The house-clear showcase (one German squad at a two-storey house, two Russian squads with 12 mortar bombs attacking
+from 200 m, both under the AI commander) got an attacker into the house in about half its battles since 2026-12-03,
+but never while an able defender was still in it: the defence had left the house before the door was reached. This
+step makes the house a position that is held and a place that is cleared against men inside.
+
+Built on `main` (the house-clearing work merged). Every number below is seeds 1-24, 900 s, measured with the same
+lab on the same code: "before" is `npm run lab -- house showcase 12 900 1 --before` (and `... 13 --before`), which
+takes every key of this step out of the data and the scenario (`withoutHeldHouse`); with main's `behaviour.json`
+put back, all 14 goldens replay unchanged, so the code does nothing without the keys.
+
+**What a player will notice.**
+- **A squad defending a house is in it.** The computer commander puts the whole squad that holds a house objective
+  at its windows (all round, on both floors, at most two men a room) and leaves it there. Before, at most half the
+  squad got a window, and the commander walked men out again to look for a lost enemy, to fall back or to re-site.
+- **Men who hold a house do not run out of it at the first trouble.** A squad that is not broken and has two men in
+  the house stays when enemies show on two sides, fights an enemy who comes in from its rooms, and needs bursts worth four
+  on the house (not two; a mortar bomb counts twice) to call it a trap. It does not send a man out under fire to treat a casualty or fetch
+  ammunition. **This binds the player's squads too**, and it changes the owner's leave rule of 2026-11-14 for a
+  squad that still holds; a broken squad, or one with a single man left inside, follows the old rule.
+- **Men who break inside a building stay inside**, lying on the floor, instead of running into the street. They are
+  routed all the same: no order reaches them, and they give up when the enemy is in the house or within 8 m.
+- **Supporting fire lifts when the assault is at the door.** Once the clearing squad has stacked, or a man of it is
+  within 25 m of the door, no man of another squad fires at a point or a man inside that house, and none does while
+  a man of another squad of his side is in it. The commander stops ordering fire into the house and shifts men to
+  an enemy known outside it, if there is one.
+- **The base of fire shoots at the windows**, from places chosen for a line of fire to them, not at the middle of
+  the house from wherever the support line fell.
+- **No grenade into a room of men who have given up.**
+- **The showcase ends sooner**: two minutes without contact instead of three, and for the defender also once no
+  attacker stands within 180 m of the house.
+
+**Before and after** (house-clear, seeds 1-24, 900 s):
+
+| | before | after |
+|---|---:|---:|
+| a red man got into the house | 11 | 12 |
+| able defenders in the house at that first entry | 0 of 11 | 12 of 12 |
+| ... with a defender still in hand (neither routed nor panicked) | 0 | 6 |
+| the house then cleared (no able defender in it, an able attacker in it) | 0 | 9 of 12 |
+| blue's able men in the house at 60 s / 120 s (mean of 6) | 1.88 / 0.71 | 5.79 / 5.62 |
+| the clearing drill stacked at the door | 11 | 14 |
+| other squads' rounds into the house, squad at the door / after the entry | 0 / 0 (nobody in it to fire at) | 2 / 2 |
+| the same with the lift taken out (`clearLift`, `liftAtDoorM`) | | 10 / 60 |
+| battles that ran to the time limit | 10 | 4 |
+| winner blue / red | 14 / 10 | 15 / 9 |
+| red's hits on its own men (men put down by them) | 4 (0) | 6 (0) |
+| men down, blue / red (mean) | 3.6 / 6.9 | 3.8 / 7.1 |
+
+**Against the targets.**
+(Verification 2026-12-05: on fresh seeds 101-124 these targets do not all hold; see "Verification fixes" below,
+which supersedes (a), (c) and (d).)
+- (a) *Able defenders inside at the first entry in at least half the battles:* 12 of 24: met, just. In 6 of the 12
+  the men inside were all routed or panicked by then (they lay in the house, they no longer fought); in the other 6
+  a defender in hand met the attack (seeds 3, 6, 7, 12, 17, 21).
+- (b) *In most of those the house is cleared:* 9 of 12. In the other three (seeds 6, 7, 17: 5, 5 and 4 able
+  defenders inside, nearly all in hand) the attack was beaten in the house. Every battle red won is one of the nine.
+- (c) *Supporting fire stops or shifts at the door:* 2 rounds with the squad at the door and 2 after the entry, in
+  14 battles with a stack; 10 and 60 with the lift off. The commander lifted fire 12 times and shifted it 0 times:
+  it never knew an enemy outside the house to shift to (the whole defence is inside), so "shifts" is untested here.
+- (d) *Fewer battles to the time limit:* 4, from 10.
+- (e) *Neither side above about 70 %:* blue 62.5 %.
+- *Own hits not above main's rate (10 per 48, so 5 per 24):* **6 per 24, one above; not met.** None by support fire
+  into the house: four are the clearing squad's own grenade fragments in the rooms (seeds 8 and 21, two each; seed 8
+  has the same two before), two are rifle rounds at a defender in the open with a red man 6 m from him, 195 m away
+  (seed 17). Nobody was put down by them, before or after.
+
+**What changed.** All values in `core/behaviour.json`, all optional (the sim's test catalog has none: sim tests see
+the old rules unless they add a key).
+
+*The commander's defence* (new block `commander.defence.objectiveHouse`, read by the AI only; pure rules in
+`packages/ai/src/house-defence.ts`):
+- `garrisonShare` **1**, `garrisonMin` **3**, `roomMax` **2**: when the held main objective's point lies in a house
+  with an interior and a way in, the group holding it is placed first: its men take the windows that see most of the
+  approach and add most to what the others see, with a bonus for a wall and a floor nobody watches yet
+  (`garrisonPlaces`). Tried at 0.67 first: able defenders inside at the entry in 7 of 24 (one in hand); at 1: 8,
+  then 12 with the attack's changes below. The rest of the defence is sited as before, clear of that house.
+- `keep` **true**: a garrison man is not moved out by the commander while his squad is not broken (`keepsHouse`):
+  not by the re-siting of men who lost sight of the enemy, not by the fallback (a squad with half its able men in
+  the house stays), not by the re-siting after the squad left a house, not for the counter-attack. A garrison man
+  found outside with no enemy in the house is sent back to his window (at most every 30 s).
+- `ForceInput.expectFrom` (new, optional): the scenario may say where the defence expects the attack from. The
+  commander's own rule (the map edge farthest from its start) pointed away from the attack in 19 of 24 seeds of
+  this scenario, whose defender starts in the middle of the map. Only house-clear sets it.
+
+*The commander's attack* (new block `commander.attack.house`; `packages/ai/src/house-attack.ts`):
+- `assaultTolerance` **0.5**, `assaultToleranceM` **60**: the attack is broken off at this share of men down, not at
+  the faction's, while an assault squad's clearing drill is within 60 m of the house (`breakOffTolerance`).
+- `windowFire` **true**: the base of fire is ordered at the house's windows (`windowAims`: a kneeling man's chest
+  above the floor, only windows facing the firer), not at the objective's centre.
+- `supportDepthsM` **[-30, -60]**, `supportAsideM` **[60, -60, 80, -80]**: support places are also tried nearer and
+  aside, and scored by lines of fire to the windows facing them. Before, the places on the 160 m line had no line
+  of fire to any window in most seeds: the defenders' suppression stayed near 0 while the assault closed.
+- `lineStepM` **[5, 10, 15, 20]**: a base-of-fire man with no line to any window steps aside by these distances.
+- `liftAtDoorM` **25**, `shiftClearM` **40**: the lift and shift described above.
+
+*The sim* (the same for every side and for the player's men):
+- `soldier.houseHold` `{minMen 2, trapBursts 4, errandQuietS 120}` (`systems/house.ts` `holdsHouse`,
+  `staysInHouse`; medical, ammunition bringing and consolidation ask it).
+- `morale.building.routStay` **true** (`systems/drills.ts` `rout`).
+- `surrender.indoorCaughtM` **8** (`systems/surrender.ts`): for a man indoors only an enemy that near, or in his
+  building, is "on him". Before, a routed man in a house gave up to an enemy 30 m outside its walls.
+- `drills.clearLift` `{nearM 25, inside true}` (new `systems/lift.ts`, asked by target choice and once a second by
+  a firing man): derived from the drills and the men's places each tick, nothing stored. A man's own task is
+  dropped, an ordered one waits. Judged by the aim point or by where the target man really is: a man's picture of
+  an enemy at a window often lies a few metres outside the wall. Vehicles' guns are not covered. (Changed by the
+  verification fixes below: in-hand men only, the aim point with a 3 m wall margin, launchers and grenades too.)
+- `drills.clearSpare` **true** (`systems/clear.ts` `roomGivenUp`).
+- `rules.victory.quietS`, `defenderClearM` (new, optional, per battle; `systems/battle-end.ts`): house-clear sets
+  120 s and 180 m.
+
+**The lab** (`npm run lab -- house showcase [seeds] [seconds] [first seed] [--before]`): new columns for blue's men
+in the house at 120 s, the stack (time, defenders inside), "cleared after the entry" (needs an able attacker in the
+house and no able defender; with how many of the men inside at the entry went down or gave up, and how many left
+able), other squads' rounds into the house at the door and after the entry (counted only while the squad is at the
+door or an able attacker is inside), the commander's lifts and shifts, and own hits by another squad's fire.
+
+**Other scenarios** (before = main's `behaviour.json`, the same code):
+- **The infantry platoon battle got harder for the attacker.** `npm run batch -- --scenario platoon --runs .. --seconds 900`,
+  seeds 1-36: the attacker (blue) wins 8 of 36 before and **4 of 36** after; time-limit ends 28 -> 32; mean men
+  down blue 18.2 -> 19.6, red 8.0 -> 7.7. With one key taken out at a time on seeds 1-12 (before 3 of 12, after
+  0 of 12): without `commander.defence` 2 of 12, without `soldier.houseHold` 0 of 12. So it is mostly the garrison:
+  where the platoon's main objective lies in a house (two of the first four seeds), five or six of the defender's
+  28 men now sit in it and stay. This is the step's purpose showing in another battle, and it is a cost: that
+  battle was already hard for the attacker.
+- The mounted battle (`platoon-ru-vehicles`, 16 seeds, 900 s): attacker (red) wins 6 of 16 before, 7 of 16 after;
+  mean men down blue 18.6 -> 18.6, red 29.4 -> 27.3. No change to speak of. One seed went very differently (seed 1:
+  the defence stands elsewhere, the attacker's tanks reach their posts later and a carrier is destroyed with its
+  squad on the start line before the ride begins).
+- `village-occupy`, seeds 1-12: unchanged to the digit (12 draws, men down 0.33 / 3.83).
+- `npm run lab -- kinds 2 --maps village --strict` (10 battles): the same two "quiet" flags before and after
+  (meeting seed 1, withdrawal seed 1), no new flag. Attack seed 1 goes from an attacker's win at 885 s to the time
+  limit (the platoon battle above).
+- The leave lab (`npm run lab -- house leave`) keeps measuring the leave rules alone (it takes `houseHold` out) and
+  has a third row per trigger with it. Trap (two grenades in the house, then four mortar bombs through the roof),
+  seeds 1-8: under the leave rule alone 4 of 48 men down; holding with `trapBursts` 4: 16 of 48; with 6: 23 of 48.
+  `trapBursts` was 6 while the showcase was tuned; 4 gives the same showcase and platoon results to the digit, so
+  it is 4. A squad that holds a house under mortar fire through a roof without thickness pays for it.
+
+**Goldens.** `npm run golden:update`: all 12 goldens have new hashes (the data changed, so the catalog fingerprint
+did). The recorded orders changed in six: `house-clear-s1` (29 -> 17 orders: the defender's garrison, the attack's
+window fire), `hold-resupply-s1` (33 -> 36), `hold-resupply-ru-s1` (30 -> 33), `platoon-vehicles-s1` (103 -> 110),
+`platoon-vehicles-tanks-s1` (108, other orders) and `platoon-vehicles-wheeled-s1` (80 -> 84). The other six
+(demo, shootout, fixture-s7, fixture-cart-s3, vehicles, village-occupy) replay the same orders. The pre-interiors
+goldens are untouched.
+
+**Tests.** `packages/sim/test/held-house.test.ts` (19: each sim rule with its key and without),
+`packages/tools/test/held-house.test.ts` (16: the data, the commander's pure rules, the scenario's first orders with
+and without the defence block, and one whole battle, seed 9: defenders inside at the entry, no garrison man ordered
+out while his squad holds, fire ordered at windows and none into the house from the stack on, the lift counted, no
+round of another squad into the house). Four older tests were changed, each said here: `house-attack.test.ts`
+checks the three old keys of `commander.attack` and the four old ones of the scenario's end rule instead of the
+whole objects (both grew), and its whole-battle tests of the 2026-12-03 rules (seed 14) now run under
+`withoutHeldHouse`, the rules they were written for (with the new rules the defence of that seed beats the attack
+off before the door); `scenario-house-clear.test.ts` "some men in the house and at least two outside" is now two
+tests (the squad in the house; the old expectation under the rules before); `lab-house.test.ts` has a new block
+for the holding squad, its old leave rows unchanged; `carrier-stall.test.ts` reads the mounted-assault lab's AI row
+of seed 3 instead of seed 1 (seed 1 no longer has a ride, see above; its assertions are unchanged).
+
+**Open.**
+- Own hits are one above the target (6 per 24 against 5). The four grenade fragments are the clearing drill's own
+  safety (`clearSafe`), not touched here.
+- In half the entries with defenders inside, those defenders had already broken. A defence that still fights when
+  the door opens is 6 of 24.
+- In 12 of 24 battles the attack never gets into the house (10 of those: red breaks or is called off before the
+  door; two reach the door and never go in, seeds 4 and 15). The approach under fire from a fully manned house is
+  the next limit.
+- The commander's shift of fire is built, but did not happen once in 24 battles.
+- Vehicles' guns do not lift.
+- Owner answer (2026-12-06): keep `houseHold` as built: a squad still holding a house with 2 or more fit men stays (his leave rule of 2026-11-14 stays for broken squads and lone men), for both sides.
+
+**Verification fixes (2026-12-05).** Two independent checks re-ran the step; one on fresh seeds 101-124, the other
+on the code. Each finding was reproduced before it was acted on.
+
+*Fixed in the code:*
+- **A routed survivor kept the house lifted for good.** With `inside`, any able man of another squad in the house
+  lifted it, whatever his state: one or two men of a beaten entry lying in the rooms kept every other squad's fire
+  off the defenders at the windows. Now only a man **in hand** counts (able, can fight, neither panicked nor routed;
+  pinned still counts), so the lift ends when the drill ends with nobody in hand inside (`lift.ts` `inHand`). The
+  commander likewise orders no window fire into the house while a man of another squad in hand is in it
+  (`commander.ts` `ownInside`), instead of ordering fire the sim then holds. Tests: a routed, panicked or unable
+  man does not lift (a pinned one does); the lift ends with the drill.
+- **Rocket launchers and hand grenades ignored the lift.** `launcherDecision` (a man's own rocket, thermobaric
+  rounds at men in houses included) now skips contacts in a lifted house, and an ordered launcher shot or hand
+  grenade (not smoke) into it is not taken by a man for whom the house is lifted (none left: "unable"). Tests: an
+  RPO-type round at an enemy in the door is fired without the lift and not with it; an ordered grenade likewise.
+- **The lift read where the enemy really is.** It now goes by the aim point alone (the man's picture), with a point
+  up to `LIFT_WALL_M` 3 m outside the walls counting as inside (the window case the old rule was for). The test now
+  says so (1.5 and 2.5 m out: lifted; 4 m out: not).
+- **The commander's "lift" is a counter, not an order** (minor): said so in `HouseAttackDef`, the lab's column header
+  and HOW_IT_WORKS; the man's running task is stopped by `drills.clearLift`, without that key it runs on to its time-out.
+- **The whole-battle test (seed 9) did not show a held house cleared** (its one defender at the entry had broken).
+  A second whole battle, seed 21 (560 s), asserts defenders in hand at the entry who fire from the rooms, rooms
+  entered, the house cleared with a man who was in hand put down or taken, and no round of another red squad into
+  the house. Seed 9 stays for the lift.
+- The lab has new figures (`--no-lift`, `--old-ends` rule sets; per battle the rounds blue fired from inside after
+  the entry, and how many defenders in hand at the entry were down or taken when the house was cleared).
+
+The goldens replay unchanged (no golden battle has a lifted house with these differences). The data note on
+`drills.clearLift` still says "an able man"; read "a man in hand" (not edited, to keep the catalog fingerprint).
+
+*Measured after the fixes* (house-clear, 900 s; seeds 1-24 as before, and fresh seeds 101-124):
+
+| | seeds 1-24 | seeds 101-124 |
+|---|---:|---:|
+| a red man got into the house | 12 | 11 |
+| able defenders inside at that first entry | 12 | **8** |
+| ... with a defender still in hand | 6 | **4** |
+| ... defenders fired from inside after the entry | 5 | 3 |
+| the house then cleared (of the held entries) | 9 of 12 | 7 of 8 |
+| ... cleared with a man in hand at the entry put down or taken (a clearing fought for) | **3** (seeds 3, 12, 21) | **2** (119, 120) |
+| men inside at the entry when cleared: down or given up / left able | 19 / 1 | 18 / 2 |
+| other squads' rounds into the house, at the door / after the entry | 2 / 2 | 0 / 0 |
+| the same without `drills.clearLift` (`--no-lift`) | (10 / 60, builder) | 4 / 29 |
+| time-limit ends | 4 | 4 (7 with the old end rules, `--old-ends`) |
+| winner blue / red | 15 / 9 | 14 / 10 |
+| red's hits on its own men | 6 | 2 |
+
+*Findings accepted as corrections of the claims above:*
+- **(a) is not met on fresh seeds:** 8 of 24 (33 %), against 12 of 24 on the seeds it was tuned on. It stays open.
+- **A defence in hand is rarely cleared.** Lead with these: a defender in hand at the entry in 6 of 24 / 4 of 24;
+  a clearing fought against men in hand in 3 of 24 / 2 of 24. Most "cleared" houses are cleared of men who had
+  already broken (many of them give up). The owner's goal (defenders fight from the house and are cleared room by
+  room) is met in about one battle in ten.
+- **(d) comes from the end rules, not the fight:** on seeds 101-124 the same branch with house-clear's victory rules
+  put back to main's has 7 time-limit ends (main 6, per the check); 4 with them. Entries, clearings and winners are
+  the same either way.
+- **(c) is shown on fresh seeds by the lift-off comparison:** 0 / 0 with the lift, 4 / 29 without it (12 battles
+  with a stack each). Main has none on these seeds because its defenders had left the house.
+
+*Findings checked and not confirmed (or with no change needed):*
+- The infantry platoon battle "got harder for the attacker" depends on the seeds: on seeds 101-112 the attacker wins
+  1 of 12 on main and on the branch (check 1); 8 -> 4 of 36 on seeds 1-36 stands as measured. Reported as
+  seed-dependent, not as a regression.
+- Hold-resupply's defender losing more men (6 seeds in check 1) does not hold on 24: seeds 101-124, 1200 s, main
+  against branch: blue men down 4.17 / 3.79, red 11.04 / 11.17, blue wins 24 of 24 on both.
+- Seed 9's whole-battle test passing with one routed defender is real (fixed by adding seed 21, above), not a
+  wrong assertion.

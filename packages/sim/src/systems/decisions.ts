@@ -46,12 +46,13 @@ import { stepFetchAmmo, vehicleSource } from "./boarding";
 import { launcherDecision } from "./launcher";
 import { isGuiding } from "./missile-team";
 import { grenadeOption, throwArcExists, throwRangeM } from "./grenades";
-import { houseLeaveDecision, leftLately } from "./house";
+import { houseLeaveDecision, leftLately, staysInHouse } from "./house";
 import { forEachSidestep } from "./peek";
 import { inPosition } from "../positions";
 import { windowWithView } from "./occupy";
 import { contactErrorM } from "./contacts";
 import { spared } from "../protection";
+import { anyLift, fireLifted } from "./lift";
 import { beyondSelfDefence, breachActive, breachCandidate, decideDeliberate } from "../conduct";
 
 function topUnit(state: SimState, unitId: EntityId): Unit | undefined {
@@ -213,10 +214,13 @@ function pickTarget(ctx: SimContext, state: SimState, id: EntityId, s: SoldierSt
   const breach = s.breachOn !== undefined && state.tick < s.breachOn.untilTick ? s.breachOn.target : undefined;
   let candD = rangeM;
   const shooter = shooterOf(ctx, state, id);
+  const lifting = anyLift(ctx, state);
   for (const c of s.contacts) {
     if (c.kind !== "seen" || state.tick - c.tick > secondsToTicks(D.seenWithinSeconds)) continue;
     // (The nearest enemy in range he knows to be protected or giving up: a deliberate breach may be decided on him.)
     if (!inArc(state, id, me, c.x, c.y)) continue;
+    // (Held house 2026-12-04: not an enemy in a house his side is going into, fire is lifted off it.)
+    if (lifting && fireLifted(ctx, state, id, c.x, c.y)) continue;
     if (out !== undefined && breach === undefined && breachCandidate(c)) { const d = hypot2(c.x - me.x, c.y - me.y); if (d <= candD) { candD = d; out.cand = c.target; } }
     const score = targetScore(ctx, state, c, me, rangeM, shooter, breach);
     if (score === null || (reserve && !reserveTargetOk(ctx, state, c, me))) continue;
@@ -642,7 +646,8 @@ function shareAmmo(ctx: SimContext, state: SimState, events: EventSink, id: Enti
     if (n <= (own ? D.keepSpare : 0)) continue;
     const t = state.transform.req(g);
     const d = hypot2(t.x - me.x, t.y - me.y);
-    if (d < bestD) { bestD = d; giver = g; }
+    // (Held house 2026-12-04: a man of a unit holding a house under fire does not leave it to bring ammunition.)
+    if (d < bestD && !staysInHouse(ctx, state, g, me.x, me.y)) { bestD = d; giver = g; }
   }
   if (giver === null) return;
   state.soldier.req(giver).intent = { kind: "bringAmmo", tick: state.tick, target: id };

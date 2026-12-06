@@ -80,6 +80,60 @@
   {
    "tick": 0,
    "issuer": "red",
+   "target": 4,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 9,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 5,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 4,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 6,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 0,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 7,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 5,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 8,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 1,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 9,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 8,
+   "mode": "walk"
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
    "target": 2,
    "kind": "move",
    "waypoints": [
@@ -90,75 +144,6 @@
     }
    ],
    "facing": 3.1177890801383117
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 4,
-   "kind": "occupy",
-   "building": 93,
-   "windowIndex": 4,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 5,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 619,
-     "y": 453,
-     "mode": "walk"
-    }
-   ],
-   "facing": 0.01278772961505657
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 6,
-   "kind": "occupy",
-   "building": 93,
-   "windowIndex": 5,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 7,
-   "kind": "occupy",
-   "building": 93,
-   "windowIndex": 1,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 8,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 597,
-     "y": 427,
-     "mode": "walk"
-    }
-   ],
-   "facing": 2.984293519431061
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 9,
-   "kind": "move",
-   "waypoints": [
-    {
-     "x": 597,
-     "y": 437,
-     "mode": "walk"
-    }
-   ],
-   "facing": 3.065565022521122
   },
   {
    "tick": 0,
@@ -188,15 +173,6 @@
    "issuer": "red",
    "target": 13,
    "kind": "occupy",
-   "building": 93,
-   "windowIndex": 0,
-   "mode": "walk"
-  },
-  {
-   "tick": 0,
-   "issuer": "red",
-   "target": 14,
-   "kind": "occupy",
    "building": 29,
    "windowIndex": 2,
    "mode": "walk"
@@ -204,7 +180,7 @@
   {
    "tick": 0,
    "issuer": "red",
-   "target": 15,
+   "target": 14,
    "kind": "move",
    "waypoints": [
     {
@@ -218,7 +194,7 @@
   {
    "tick": 0,
    "issuer": "red",
-   "target": 16,
+   "target": 15,
    "kind": "move",
    "waypoints": [
     {
@@ -228,6 +204,15 @@
     }
    ],
    "facing": -2.8752587601052806
+  },
+  {
+   "tick": 0,
+   "issuer": "red",
+   "target": 16,
+   "kind": "occupy",
+   "building": 29,
+   "windowIndex": 3,
+   "mode": "walk"
   },
   {
    "tick": 0,
@@ -317,39 +302,66 @@
    "x": 370.2314222040235,
    "y": 452.18100710936704,
    "altM": 120
+  },
+  {
+   "tick": 4500,
+   "issuer": "red",
+   "target": 4,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 9,
+   "mode": "run"
+  },
+  {
+   "tick": 9600,
+   "issuer": "red",
+   "target": 8,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 1,
+   "mode": "run"
+  },
+  {
+   "tick": 10200,
+   "issuer": "red",
+   "target": 6,
+   "kind": "occupy",
+   "building": 93,
+   "windowIndex": 0,
+   "mode": "run"
   }
  ],
  "checkpoints": {
-  "600": "d0d5b9f78c7def7b",
-  "1200": "0495cb787d598c6b",
-  "1800": "89c189a04a6b785c",
-  "2400": "fb496489d3053d5a",
-  "3000": "fcfb71a52d54c976",
-  "3600": "861ca59735a40e3b",
-  "4200": "8a097c6f373a8e09",
-  "4800": "698dd9af6a5d1cce",
-  "5400": "46b9c0675cc5fae6",
-  "6000": "7b6e9b09d7389815",
-  "6600": "c4a2461a2d01415e",
-  "7200": "5fed7d57bad3f82e",
-  "7800": "da06424255a11638",
-  "8400": "d4247dfa1614f9df",
-  "9000": "c48b6bff908d006e",
-  "9600": "493e63ad21c6bb4c",
-  "10200": "641a9a2af031c040",
-  "10800": "6e8625e770ae75c7",
-  "11400": "40edc22f0a08e480",
-  "12000": "3575b0ba92c28291",
-  "12600": "10e935520dbc9e50",
-  "13200": "5776231ca8fb33e8",
-  "13800": "1ceb7e4316a9444c",
-  "14400": "8901e64f65d20651",
-  "15000": "f8441264b33a29a3",
-  "15600": "4df708a3aaaf29a0",
-  "16200": "e2e5408bca760dd9",
-  "16800": "f29c21426981fc36",
-  "17400": "f254d23e4a5224e8",
-  "18000": "10deef146990a019"
+  "600": "b059504a1fc4379f",
+  "1200": "50b356645dfe7077",
+  "1800": "32337cd8d5f3ec87",
+  "2400": "cc87b136633c15d1",
+  "3000": "f7fb3756b0353362",
+  "3600": "3bcf60d19191c88d",
+  "4200": "ca5c9faeb0d60531",
+  "4800": "c13e0591b1c5d390",
+  "5400": "3588cadaa5fb3012",
+  "6000": "8550d71932bfcaca",
+  "6600": "58752cdf46f567b5",
+  "7200": "c0974c70e529d6cf",
+  "7800": "a1c52eccf3200b97",
+  "8400": "244d0d45123ec3de",
+  "9000": "912cb01839c75f36",
+  "9600": "08a53cc336f9ecae",
+  "10200": "ede62aa5013416e4",
+  "10800": "b175675eb4d0ef88",
+  "11400": "7a46dd37c5fc6f78",
+  "12000": "744d97024e98081b",
+  "12600": "c151b0754892f9da",
+  "13200": "08ca9b812f02da9f",
+  "13800": "754039fcc466518a",
+  "14400": "1ae6b4ba1275fc4b",
+  "15000": "007cc183e571eef9",
+  "15600": "4a6e6eea33fc6992",
+  "16200": "d4f0461137c1a8da",
+  "16800": "9917ea8d77917c55",
+  "17400": "e7d03fd35044fd3c",
+  "18000": "071d4ca7bf3afaa1"
  },
- "catalogFingerprint": "aa22824d65b014dd"
+ "catalogFingerprint": "f96486bfc68d24c5"
 }

@@ -38,6 +38,7 @@ import { secondsToTicks, TICK_HZ, type DefId, type EntityId } from "../ids";
 import { isAble, isConscious } from "../impair";
 import { isCowering } from "./morale";
 import { indoorAt, routeBetween, routeWaypoints } from "../interior-nav";
+import { staysInHouse } from "./house";
 import { freePlaceNear, isTaken, placesTaken } from "./occupy";
 import { addItems, transferItems, type Container } from "../items";
 import { atan2, hypot2 } from "../math";
@@ -400,7 +401,9 @@ function evenOut(ctx: SimContext, state: SimState, events: EventSink, C: Consoli
   }
   if (men.length < 2) return;
   const used = new Set<EntityId>();
-  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => hypot2(a.x - b.x, a.y - b.y) <= C.rangeM;
+  // (Held house 2026-12-04: nor a pair of which one would have to leave the house his unit holds under fire.)
+  const near = (a: { id: EntityId; x: number; y: number }, b: { id: EntityId; x: number; y: number }) => hypot2(a.x - b.x, a.y - b.y) <= C.rangeM
+    && !staysInHouse(ctx, state, a.id, b.x, b.y) && !staysInHouse(ctx, state, b.id, a.x, a.y);
   const go = (giver: EntityId, to: EntityId, item: DefId): void => {
     used.add(giver); used.add(to); slots--;
     state.soldier.req(giver).intent = { kind: "bringAmmo", tick: state.tick, target: to, item, consolidate: true, ...origin(state, giver) };

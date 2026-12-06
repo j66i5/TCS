@@ -545,6 +545,14 @@ function rout(ctx: SimContext, state: SimState, m: EntityId, d: Drill, events: E
   state.fire.delete(m);
   s.intent = null;
   const t = state.transform.req(m);
+  // (Held house 2026-12-04, `morale.building.routStay`: a man inside a building stays in it, down on the floor; the
+  // street is worse. He is routed like the others: no order reaches him, and he gives up when the enemy is on him.)
+  if (ctx.catalog.behaviour.morale.building?.routStay === true && indoorAt(ctx, t.x, t.y) >= 0) {
+    const mv = state.mover.get(m);
+    if (mv) { mv.waypoints = []; mv.speedMps = 0; }
+    requestPosture(ctx, state, m, "prone");
+    return;
+  }
   // Each runs to his own spot near the rally point (kept apart as they were), not on another man's place (package B).
   const c = freeSpotNear(ctx, state, m, d.x + (t.x - d.x) * 0.05, d.y + (t.y - d.y) * 0.05);
   sendTo(ctx, state, m, c.x, c.y, enemy);

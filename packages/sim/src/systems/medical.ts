@@ -48,6 +48,7 @@ import { secondsToTicks, type EntityId } from "../ids";
 import { canReport, isAble, isConscious } from "../impair";
 import { removeItems, transferItems } from "../items";
 import { routeBetween, routeWaypoints } from "../interior-nav";
+import { staysInHouse } from "./house";
 import { applyCareEffect, careNeed, downUnknown, isResponder, nextIntervention, SKILL_RANK, tagsLeft, triageTag, trueTriage, type CareItem, type CarePlan } from "../medical";
 import type { CareSkill } from "../catalog";
 import { hypot2 } from "../math";
@@ -510,6 +511,8 @@ function pickCarer(ctx: SimContext, state: SimState, c: EntityId, responders: bo
     if (s.carrying !== undefined || s.atNest !== undefined || s.guard !== undefined) continue;
     if (s.intent !== null && s.intent.kind !== "engage" && s.intent.kind !== "cover") continue;
     if (state.tick < s.stunnedUntilTick || (state.mover.get(m)?.waypoints.length ?? 0) > 0) continue;
+    // (Held house 2026-12-04: a man of a unit holding a house under fire does not leave it for a casualty outside.)
+    if (staysInHouse(ctx, state, m, ct.x, ct.y)) continue;
     if (isResponder(ctx.catalog, state, m) !== responders || leads(state, m)) continue;
     const t = state.transform.req(m);
     const dx = t.x - ct.x, dy = t.y - ct.y;

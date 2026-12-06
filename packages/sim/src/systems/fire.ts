@@ -38,6 +38,7 @@ import { isMounted, onRoof, onRoofTop } from "../mount";
 import { bodyStrikeT } from "../ballistics";
 import { isGuiding } from "./missile-team";
 import { protectedContact } from "../protection";
+import { anyLift, fireLifted } from "./lift";
 import { beyondSelfDefence, breachActive, noteFireAt, noteShot } from "../conduct";
 
 /** Rounds in the fullest spare magazine of a type (0 if none). */
@@ -593,6 +594,7 @@ export function fireSystem(ctx: SimContext, state: SimState, events: EventSink):
   const fullTicks = secondsToTicks(F.fullRateSeconds), endTicks = fullTicks + secondsToTicks(F.trickleSeconds);
   const ended = new Map<EntityId, "no-target" | "ammunition" | "unable">(); // top unit -> why a member stopped
   const blockedReported = new Set<EntityId>();
+  const lifting = anyLift(ctx, state);
   for (const [id, task] of state.fire.toEntries()) {
     const w = state.weapon.get(id), s = state.soldier.get(id), wd = w ? ctx.catalog.weapons[w.weapon] : undefined;
     const stop = (why: "no-target" | "ammunition" | "unable") => {
@@ -677,6 +679,12 @@ export function fireSystem(ctx: SimContext, state: SimState, events: EventSink):
     // over a bank goes back down when a new point (or a new position) no longer needs it.
     if (w.burstLeft <= 0 && (tick - task.lineCheckTick >= TICK_HZ || task.linePosture !== s.posture)) {
       task.lineCheckTick = tick;
+      // (Held house 2026-12-04, `drills.clearLift`: fire is lifted off a house his side is going into. His own task is
+      // dropped, he picks another enemy; an ordered one waits.)
+      if (lifting && fireLifted(ctx, state, id, task.x, task.y)) {
+        if (task.self === true) state.fire.delete(id); else { task.lineCheckTick = tick; w.nextShotTick = tick + TICK_HZ; }
+        continue;
+      }
       // Firing at a contact: follow it as his picture of the enemy changes (target movement in the aiming
       // error is still to come: he aims at the last known position).
       if (task.spot !== undefined) {

@@ -12671,7 +12671,7 @@ of seed 3 instead of seed 1 (seed 1 no longer has a ride, see above; its asserti
   the next limit.
 - The commander's shift of fire is built, but did not happen once in 24 battles.
 - Vehicles' guns do not lift.
-- The owner has not been asked about `houseHold` changing his leave rule of 2026-11-14 for squads that still hold.
+- Owner answer (2026-12-06): keep `houseHold` as built: a squad still holding a house with 2 or more fit men stays (his leave rule of 2026-11-14 stays for broken squads and lone men), for both sides.
 
 **Verification fixes (2026-12-05).** Two independent checks re-ran the step; one on fresh seeds 101-124, the other
 on the code. Each finding was reproduced before it was acted on.

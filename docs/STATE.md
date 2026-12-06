@@ -77,7 +77,7 @@ stood here until today is kept unchanged in
 ## Open owner decisions
 - **Held house (2026-12-04, branch `claude/held-house`).** Three things for the owner. (1) A squad that still holds
   a house (not broken, two men in it) stays when the enemy is on two sides or inside and needs bursts worth four,
-  not two, to call it a trap: this changes his leave rule of 2026-11-14, for his own squads too. In the trap lab
+  not two, to call it a trap: this changes his leave rule of 2026-11-14, for his own squads too (owner kept it, 2026-12-06). In the trap lab
   (two grenades in the house, then four mortar bombs through the roof) such a squad loses 16 of 48 men against 4 of
   48 under the old rule. (2) The computer defender now puts the whole squad into the objective's house (it kept at
   least two men outside before): the infantry platoon battle got harder for the attacker on seeds 1-36 (the attacker wins 4 of 36, 8 of 36 before; on seeds 101-112 1 of 12 both ways).

@@ -3,7 +3,7 @@
 A real-time, top-down tactical combat simulation at platoon to company scale, set in the present day.
 Plain visuals, deep simulation: every soldier is an individual and every projectile is simulated.
 
-- **Play the current build:** https://j66i5.github.io/TCS/ — current version: **house clearing: the attack gets inside, no own hits in the drill** (2026-12-03 18:17 UTC; deployed from `main`)
+- **Play the current build:** https://j66i5.github.io/TCS/ — current version: **held house: the defence stays, support fire lifts at the door** (2026-12-06 21:15 UTC; deployed from `main`)
 - **How to start:** the link opens the main menu: Continue, Quick battle (attack or defend, Germany or Russia, on foot
   or mounted, tanks, map, time of day), Campaign, Hold the village, Assault group and More (vehicle sandbox, look).
   Links with parameters (e.g. `?seed=3&map=farmland`) still open a battle directly.

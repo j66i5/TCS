@@ -681,7 +681,7 @@ export function fireSystem(ctx: SimContext, state: SimState, events: EventSink):
       task.lineCheckTick = tick;
       // (Held house 2026-12-04, `drills.clearLift`: fire is lifted off a house his side is going into. His own task is
       // dropped, he picks another enemy; an ordered one waits.)
-      if (lifting && fireLifted(ctx, state, id, task.x, task.y, task.contact)) {
+      if (lifting && fireLifted(ctx, state, id, task.x, task.y)) {
         if (task.self === true) state.fire.delete(id); else { task.lineCheckTick = tick; w.nextShotTick = tick + TICK_HZ; }
         continue;
       }

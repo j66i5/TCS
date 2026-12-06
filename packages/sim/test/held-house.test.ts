@@ -5,7 +5,8 @@
  * and the two end rules of one battle (`rules.victory.quietS`, `defenderClearM`). Without the keys: the old rules.
  */
 import { describe, expect, it } from "vitest";
-import { createSim, detonate, indoorAt, secondsToTicks, step, submitOrder, type BattleInput, type Building, type MapDef, type Sim, type SimEvent } from "../src/index";
+import { createSim, detonate, indoorAt, secondsToTicks, step, submitOrder, type AmmoDef, type BattleInput, type Building, type Catalog, type MapDef, type Sim, type SimEvent } from "../src/index";
+import { launcherDecision } from "../src/systems/launcher";
 import { EventSink } from "../src/events";
 import { armedInput, team, testCatalog, testInput } from "./helpers";
 import { roomGivenUp } from "../src/systems/clear";
@@ -221,8 +222,9 @@ describe("a man indoors and the enemy outside (surrender.indoorCaughtM)", () => 
 describe("fire is lifted off a house being entered (drills.clearLift)", () => {
   const lift = (l: Behaviour["drills"]["clearLift"]) => (b: Behaviour): Behaviour => ({ ...b, drills: { ...b.drills, ...(l ? { clearLift: l } : {}) } });
   /** Blue: team a (3 men, 60 m west of the house) and team c (2 men, clearing it). */
-  function two(l: Behaviour["drills"]["clearLift"], stage: "stack" | undefined, cx: number): { sim: Sim; a: number[]; c: number[]; red: number } {
+  function two(l: Behaviour["drills"]["clearLift"], stage: "stack" | undefined, cx: number, cat?: (c: Catalog) => Catalog): { sim: Sim; a: number[]; c: number[]; red: number } {
     const sim = createSim(input(lift(l), (i) => {
+      if (cat) i.catalog = cat(i.catalog);
       const c = team("c", 2);
       for (const m of c.members) m.weapon = "rifle";
       i.forces[0]!.units.push(c);
@@ -247,10 +249,12 @@ describe("fire is lifted off a house being entered (drills.clearLift)", () => {
     expect(fireLifted(sim.ctx, sim.state, menOf(sim, "red")[1]!, 109, 85)).toBe(false); // the other side
   });
 
-  it("a man aimed at where he thinks the enemy is, just outside the wall: lifted by where the man really is", () => {
-    const { sim, a, red } = two({ nearM: 25 }, "stack", 98);
-    expect(fireLifted(sim.ctx, sim.state, a[0]!, 113.5, 85)).toBe(false);
-    expect(fireLifted(sim.ctx, sim.state, a[0]!, 113.5, 85, red)).toBe(true);
+  it("a man aimed at where he thinks the enemy is: just outside the wall counts as in the house, farther does not (his picture, not where the man really is)", () => {
+    const { sim, a } = two({ nearM: 25 }, "stack", 98);
+    // (Red really stands at (109, 85), inside: that is not read.)
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 113.5, 85)).toBe(true); // 1.5 m outside the east wall
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 106, 77.5)).toBe(true); // 2.5 m outside the south wall
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 116, 85)).toBe(false); // 4 m outside
   });
 
   it("while it still bounds: lifted once one of its men is within nearM of the stack point, not before", () => {
@@ -278,6 +282,85 @@ describe("fire is lifted off a house being entered (drills.clearLift)", () => {
       expect(fireLifted(sim.ctx, sim.state, a[1]!, 109, 85)).toBe(false);
       expect(fireLifted(sim.ctx, sim.state, c[0]!, 109, 85)).toBe(false);
     }
+  });
+
+  it("`inside`: a routed, panicked or unable man of another unit left in the house does not keep it lifted", () => {
+    const { sim, a, c } = two({ nearM: 25, inside: true }, "stack", 98);
+    const uc = sim.state.identity.req(c[0]!).unit;
+    sim.state.unit.req(uc).drill = null; // (the drill is over: beaten off)
+    const ct = sim.state.transform.req(c[0]!);
+    ct.x = 103; ct.y = 85;
+    const c1 = sim.state.transform.req(c[1]!);
+    c1.x = 60; c1.y = 120;
+    const sc = sim.state.soldier.req(c[0]!);
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(true);
+    for (const b of ["routed", "panicked"] as const) {
+      sim.state.tick++; // (the lifts are worked out once a tick)
+      sc.mental.behaviour = b;
+      expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(false);
+    }
+    sim.state.tick++;
+    sc.mental.behaviour = "pinned"; // (pinned is still in hand)
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(true);
+    sim.state.tick++;
+    sc.mental.behaviour = "steady"; sc.impair.canFight = false;
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(false);
+  });
+
+  it("a man's own thermobaric shot (launcherDecision) at an enemy in the house: not while it is lifted", () => {
+    const TB: AmmoDef = {
+      id: "tb", calibre: "93mm-rpo", kind: "thermobaric", projectileMassKg: 3, cartridgeMassKg: 11, diameterM: 0.093, drag: { a: 0.3, b: 0, max: 0.35 },
+      penetration: { steelMm: 0, atVelocityMps: 100 }, tracer: false, fuse: "impact", guidance: "unguided",
+      explosive: { fillingKg: 2.1, fragmentCount: 0, fragmentAmmo: "shard", fragmentVelocityMps: [600, 1000], armingSeconds: 0.1, thermobaric: { enclosedFactor: 1.6 } },
+      delivery: { method: "direct", velocityMps: 125, maxRangeM: 600, dispersionMrad: 2.5, aimSeconds: 3, backblastM: 15, disposable: true, role: "antiPersonnel" },
+    };
+    const cat = (c: Catalog): Catalog => ({
+      ...c, items: { ...c.items, tb: { id: "tb", massKg: 11, category: "ammunition" } }, ammo: { ...c.ammo, tb }, ammoIds: [...c.ammoIds, "tb"].sort(),
+      behaviour: { ...c.behaviour, antitank: { ...c.behaviour.antitank, thermobaricRangeM: 250 } },
+    });
+    const tb = TB;
+    const fires = (stage: "stack" | undefined): boolean => {
+      const { sim, a, c, red } = two({ nearM: 25, inside: true }, stage, 98, cat);
+      // (Without the stack the clearing squad is far off and nobody of it is in the house: nothing lifted.)
+      if (stage === undefined) for (const m of c) { const t = sim.state.transform.req(m); t.x = 60; t.y = 120; }
+      const rt = sim.state.transform.req(red);
+      rt.x = 100.6; rt.y = 86.5; // (just inside the open door)
+      const t = sim.state.transform.req(a[0]!);
+      t.x = 60; t.y = 86.5; t.heading = 0;
+      sim.state.container.req(a[0]!).stacks.push({ type: "tb", count: 1 });
+      sim.state.container.req(a[0]!).stacks.sort((p, q) => (p.type < q.type ? -1 : p.type > q.type ? 1 : 0));
+      put(sim, a[0]!, red, 100.6, 86.5, 0);
+      const s = sim.state.soldier.req(a[0]!);
+      return launcherDecision(sim.ctx, sim.state, new EventSink(), a[0]!, s, sim.state.identity.req(a[0]!).unit!) && sim.state.action.get(a[0]!)?.kind === "fireLauncher";
+    };
+    expect(fires(undefined)).toBe(true);
+    expect(fires("stack")).toBe(false);
+  });
+
+  it("an ordered hand grenade into the lifted house is not thrown", () => {
+    const thrown = (l: Behaviour["drills"]["clearLift"]): boolean => {
+      const { sim, a, c } = two(l, "stack", 98);
+      // (The drill is over; a man of it in hand stays in the house, upstairs: `inside` keeps it lifted.)
+      sim.state.unit.req(sim.state.identity.req(c[0]!).unit).drill = null;
+      const ct = sim.state.transform.req(c[0]!);
+      ct.x = 101.5; ct.y = 81; ct.z = 2.8;
+      for (const u of [sim.state.identity.req(c[0]!).unit!, ...unitsOf(sim, "red")]) submitOrder(sim, { tick: 0, issuer: sim.state.unit.req(u).side, target: u, kind: "rules", fire: "hold" });
+      a.forEach((m, k) => { const t = sim.state.transform.req(m); t.x = 86; t.y = 85.5 + k; t.heading = 0; });
+      for (const m of a) sim.state.container.req(m).stacks = [...sim.state.container.req(m).stacks.filter((x) => x.type !== "bomb"), { type: "bomb", count: 2 }].sort((p, q) => (p.type < q.type ? -1 : p.type > q.type ? 1 : 0));
+      submitOrder(sim, { tick: 0, issuer: "blue", target: sim.state.identity.req(a[0]!).unit!, kind: "grenade", x: 101, y: 86.5 });
+      const ev = run(sim, 80);
+      return ev.some((e) => e.kind === "radio" && e.key === "radio.ack.grenade");
+    };
+    expect(thrown(undefined)).toBe(true);
+    expect(thrown({ nearM: 25, inside: true })).toBe(false);
+  });
+
+  it("the lift ends when the drill ends with nobody of the squad in hand in the house", () => {
+    const { sim, a, c } = two({ nearM: 25, inside: true }, "stack", 98);
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(true);
+    sim.state.unit.req(sim.state.identity.req(c[0]!).unit).drill = null;
+    sim.state.tick++;
+    expect(fireLifted(sim.ctx, sim.state, a[0]!, 109, 85)).toBe(false); // (its men stayed outside at the door)
   });
 
   it("a man with the house lifted picks no enemy in it and fires at none (20 s, the enemy in the open door in view)", () => {

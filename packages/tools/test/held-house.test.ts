@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { attackStats, breakOffTolerance, garrisonCount, garrisonPlaces, heldHouse, keepsHouse, windowAims, WINDOW_AIM_M } from "@tcs/ai";
 import { atan2, createSim, hypot2, indoorAt, isAble, roomAt, runBattle, windowPlaces, type BattleInput, type Order, type Sim } from "@tcs/sim";
 import { getScenario, loadData } from "../src/scenarios";
+import { houseShowcaseRun } from "../src/labs/house";
 
 const data = loadData();
 const sc = getScenario("house-clear");
@@ -228,5 +229,24 @@ describe("one whole battle (seed 9, 340 s: the squad stacks at about 300 s and i
     const att = attackStats(red.saveState!());
     expect((att?.lifts ?? 0) + (att?.shifts ?? 0)).toBeGreaterThan(0);
     expect(otherRoundsIn).toBe(0);
+  });
+});
+
+describe("a held house cleared against a defence in hand (seed 21, 560 s: verification fix 2026-12-05)", () => {
+  // (Seed 9 above shows the lift; its one defender inside at the entry had broken. Seed 21: four defenders in hand at
+  // the entry, who fire from the rooms; the attack goes in room by room and clears the house at about 500 s.)
+  const r = houseShowcaseRun(data, 21, 560);
+  it("defenders in hand are in the house at the first entry and fire from it", () => {
+    expect(r.firstInS).toBeGreaterThan(0);
+    expect(r.blueFightAtEntry).toBeGreaterThanOrEqual(2);
+    expect(r.blueShotsInside).toBeGreaterThan(0);
+  });
+  it("the attack clears rooms and then the house, putting down or taking men who were in hand at the entry", () => {
+    expect(r.roomsDone).toBeGreaterThan(1);
+    expect(r.clearedS).toBeGreaterThan(r.firstInS);
+    expect(r.handTaken).toBeGreaterThan(0);
+  });
+  it("no round of another red squad goes into the house meanwhile", () => {
+    expect(r.supportAtDoor + r.supportAfterEntry).toBe(0);
   });
 });

@@ -142,7 +142,7 @@ const LABS: Record<string, () => string> = {
     if (mode === "leave") return `# House lab\n\n${houseLeaveMarkdown(houseLeaveLab(loadData(), Number(process.argv[4] ?? 20)))}\n`;
     if (mode === "clear") return `# House lab\n\n${houseClearMarkdown(houseClearLab(loadData(), Number(process.argv[4] ?? 12)))}\n`;
     if (mode === "rocket") return `# House lab\n\n${houseRocketMarkdown(houseRocketLab(loadData(), Number(process.argv[4] ?? 10)))}\n`;
-    if (mode === "showcase") return `# House lab\n\n${houseShowcaseMarkdown(houseShowcaseLab(loadData(), Number(process.argv[4] ?? 8), Number(process.argv[5] ?? 900), Number(process.argv[6] ?? 1), process.argv.includes("--before")))}\n`;
+    if (mode === "showcase") return `# House lab\n\n${houseShowcaseMarkdown(houseShowcaseLab(loadData(), Number(process.argv[4] ?? 8), Number(process.argv[5] ?? 900), Number(process.argv[6] ?? 1), process.argv.includes("--before") ? "before" : process.argv.includes("--no-lift") ? "noLift" : process.argv.includes("--old-ends") ? "oldEnds" : false))}\n`;
     if (mode !== "defend") throw new Error(`unknown house lab mode '${mode}' (known: defend, leave, clear, rocket, showcase)`);
     return `# House lab\n\n${houseDefendMarkdown(houseDefendLab(loadData(), Number(process.argv[4] ?? 10)))}\n`;
   },

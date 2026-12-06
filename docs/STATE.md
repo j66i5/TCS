@@ -1,6 +1,6 @@
 # State — handover note
 
-_Last updated: 2026-12-04 (held house, branch `claude/held-house`; before that 2026-12-03, review step 7, "close the plan gates": this note cut from 1029 lines to about two
+_Last updated: 2026-12-05 (held house and its verification fixes, branch `claude/held-house`; before that 2026-12-03, review step 7, "close the plan gates": this note cut from 1029 lines to about two
 screens; it describes `main` at `6df1814`, pull request #125). The full text that
 stood here until today is kept unchanged in
 [history/STATE-until-2026-12-03.md](history/STATE-until-2026-12-03.md); the one before it in
@@ -30,7 +30,11 @@ stood here until today is kept unchanged in
 - **Held house (2026-12-04, branch `claude/held-house`, not pushed).** A squad defending a house objective is put in
   it and stays; men who hold a house no longer run out at the first trouble (the player's too); supporting fire
   lifts when the assault is at the door. House-clear showcase, seeds 1-24: able defenders in the house at the first
-  entry in 12 battles (0 before), the house then cleared in 9; time-limit ends 10 -> 4; blue wins 15, red 9.
+  entry in 12 battles (0 before), the house then cleared in 9; time-limit ends 10 -> 4; blue wins 15, red 9. On
+  fresh seeds 101-124 (verification, 2026-12-05): defenders inside at the entry in 8 (target "half" not met), in hand
+  in 4, a clearing fought against men in hand in 2 (3 on seeds 1-24); the fall in time-limit ends comes from the
+  scenario's shorter end rules (7 without them). Verification fixes: the lift ends once nobody in hand is inside,
+  covers rockets and grenades, and goes by the aim point, not the enemy's true place.
   House clearing itself (the attack gets inside) was merged before it (#128).
 - **Step 6 part 1, infantry attack (2026-12-02/03, #124).** Ordered fire spreads over the known enemies, pinned men
   stay down, squads break by losses and panic and no longer at two minutes on the dot, a held building stiffens its
@@ -76,9 +80,11 @@ stood here until today is kept unchanged in
   not two, to call it a trap: this changes his leave rule of 2026-11-14, for his own squads too. In the trap lab
   (two grenades in the house, then four mortar bombs through the roof) such a squad loses 16 of 48 men against 4 of
   48 under the old rule. (2) The computer defender now puts the whole squad into the objective's house (it kept at
-  least two men outside before): the infantry platoon battle got harder for the attacker (the attacker wins 4 of 36, 8 of 36 before).
-  (3) Still open in the showcase: in 12 of 24 battles the attack never gets in, in half the entries the defenders
-  inside had already broken, and red's hits on its own men are 6 per 24 battles against a target of 5.
+  least two men outside before): the infantry platoon battle got harder for the attacker on seeds 1-36 (the attacker wins 4 of 36, 8 of 36 before; on seeds 101-112 1 of 12 both ways).
+  (3) Still open in the showcase: in 12 of 24 battles the attack never gets in (13 of 24 on seeds 101-124), most
+  entries meet defenders who had already broken (a defence in hand is cleared in 3 of 24 / 2 of 24), defenders
+  inside at the entry in only 8 of 24 fresh seeds, and red's hits on its own men are 6 per 24 on seeds 1-24 (2 on
+  101-124) against a target of 5.
 - **Riflemen fire little** (the planned "return fire toward its source" work was never built: no commit exists on
   any branch). They fire when they see an enemy, and most of the time they see none. Should men also
   fire toward where incoming fire comes from when they are pinned hard or see nobody? (Platoon-ru seed 30: the

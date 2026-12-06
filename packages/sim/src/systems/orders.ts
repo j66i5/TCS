@@ -1,6 +1,7 @@
 /**
  * Order pipeline: inbox (issued) -> validation -> comms delay (pending) -> delivery (applied).
  */
+import { fireLifted } from "./lift";
 import { sendsRadio } from "../comms";
 import { droneOrder, droneRiderOf, hasDrone } from "./drones";
 import { callFire } from "./support";
@@ -808,7 +809,9 @@ function applyOrder(ctx: SimContext, state: SimState, order: Order, events: Even
           const setup = (team: EntityId): boolean => startSetup(ctx, state, events, team);
           if (teamOrderShot(ctx, state, teams, order.x, order.y, named, stop, setup)) return true;
         }
-        return orderLauncherShot(ctx, state, events, soldiers, order.x, order.y, named) ? true : "unable";
+        // (Held house, verification fix: not into a house his side is going into or holds, `drills.clearLift`.)
+        const shooters = soldiers.filter((m) => !fireLifted(ctx, state, m, order.x, order.y));
+        return orderLauncherShot(ctx, state, events, shooters, order.x, order.y, named) ? true : "unable";
       }
       // M7.6d: automatic grenade launcher teams at or under the unit fire their gun at the point (setting it up
       // first if packed); their gunners are busy with it, the other men fire as below.
@@ -985,6 +988,9 @@ function applyOrder(ctx: SimContext, state: SimState, order: Order, events: Even
       const able: { id: EntityId; opt: GrenadeOption }[] = [];
       let blocked = 0;
       for (const s of soldiers) {
+        // (Held house, verification fix: no grenade into a house his side is going into or holds, `drills.clearLift`;
+        // smoke may go.)
+        if (order.smoke !== true && fireLifted(ctx, state, s, order.x, order.y)) continue;
         const opt = grenadeOption(ctx, state, s, order.x, order.y, order.smoke === true);
         // (A man who has no way to get it there from where he is — a wall, a roof — is not picked, package D.)
         if (opt && !throwArcExists(ctx, state, s, opt.ammo, order.x, order.y)) { blocked++; continue; }

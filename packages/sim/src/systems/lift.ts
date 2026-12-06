@@ -4,9 +4,12 @@
  * stacked at the door of a house (or one of its men is within `nearM` of the stack point while it still bounds), no
  * man of its side outside that unit fires at a point inside that house, or at a man who is in it. A task he took on his own is dropped (he
  * picks another enemy, never one in that house); an ordered one is held and goes on if the drill ends without the
- * house taken. With `inside`, the same holds for any house an able man of another unit of his side stands in (the
- * men who went in, after their drill is over; a garrison). The clearing unit's own fire is the drill's business
- * (`clearSafe`). Vehicles' guns are not covered.
+ * house taken. With `inside`, the same holds for any house a man of another unit of his side stands in while that man is
+ * in hand (able, can fight, neither panicked nor routed: the men who went in, after their drill is over; a garrison).
+ * A routed or panicked survivor of a beaten entry lying in the house does not keep his side's fire off it (verification
+ * fix 2026-12-05). The clearing unit's own fire is the drill's business (`clearSafe`). Covers rifles and machine guns
+ * (`pickTarget`, the fire system), a man's own launcher shot (`launcherDecision`) and ordered launcher shots and thrown
+ * grenades (`orders.ts`). Vehicles' guns are not covered.
  *
  * Derived from the state each time (the units' drills, the men's places): nothing is stored, no random draw.
  */
@@ -16,6 +19,11 @@ import { isAble } from "../impair";
 import { indoorAt } from "../interior-nav";
 import { hypot2 } from "../math";
 import type { SimState } from "../state";
+
+/** Still in hand: able, can fight, neither panicked nor routed (a pinned man still counts). */
+function inHand(s: Parameters<typeof isAble>[0]): boolean {
+  return isAble(s) && s!.impair.canFight && s!.mental.behaviour !== "panicked" && s!.mental.behaviour !== "routed";
+}
 
 interface Lift { side: string; unit: EntityId; bi: number; drill: boolean }
 const LIFTS: Lift[] = [];
@@ -44,11 +52,11 @@ function lifts(ctx: SimContext, state: SimState): readonly Lift[] {
     for (let i = 0; i < bs.length; i++) if (bs[i]!.id === d.building) { bi = i; break; }
     if (bi >= 0) LIFTS.push({ side: u.side, unit: uid, bi, drill: true });
   }
-  // (Once men are in, the house stays lifted for the others of their side whatever became of the drill: an able man
-  // of another unit of one's side stands in it.)
+  // (Once men are in, the house stays lifted for the others of their side whatever became of the drill: a man of
+  // another unit of one's side in hand stands in it.)
   if (ctx.catalog.behaviour.drills.clearLift?.inside === true) {
     for (const [id, s] of state.soldier.entries()) {
-      if (!isAble(s) || s.mount !== undefined) continue;
+      if (!inHand(s) || s.mount !== undefined) continue;
       const idn = state.identity.get(id), t = state.transform.get(id);
       if (idn === undefined || t === undefined || idn.unit === undefined) continue;
       const bi = indoorAt(ctx, t.x, t.y);
@@ -61,13 +69,25 @@ function lifts(ctx: SimContext, state: SimState): readonly Lift[] {
   return LIFTS;
 }
 
+/** How far outside a house's outer wall an aim point still counts as in it (m): a contact at a window. */
+const LIFT_WALL_M = 3;
+const PROBES: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** The house (index) a point is in, or within LIFT_WALL_M of (probes east, west, north, south), or -1. */
+function indoorNear(ctx: SimContext, x: number, y: number): number {
+  const bi = indoorAt(ctx, x, y);
+  if (bi >= 0) return bi;
+  for (const [dx, dy] of PROBES) { const b = indoorAt(ctx, x + dx * LIFT_WALL_M, y + dy * LIFT_WALL_M); if (b >= 0) return b; }
+  return -1;
+}
+
 /** Is any fire lifted now (cheap test before the per-man one)? */
 export function anyLift(ctx: SimContext, state: SimState): boolean {
   return ctx.catalog.behaviour.drills.clearLift !== undefined && lifts(ctx, state).length > 0;
 }
 
 /** May man `id` not fire at (x, y) now: a point inside a house a unit of his side (not his own) is going into? */
-export function fireLifted(ctx: SimContext, state: SimState, id: EntityId, x: number, y: number, target?: EntityId): boolean {
+export function fireLifted(ctx: SimContext, state: SimState, id: EntityId, x: number, y: number): boolean {
   if (ctx.catalog.behaviour.drills.clearLift === undefined) return false;
   const ls = lifts(ctx, state);
   if (ls.length === 0) return false;
@@ -77,10 +97,10 @@ export function fireLifted(ctx: SimContext, state: SimState, id: EntityId, x: nu
   for (const l of ls) {
     if (l.side !== idn.side || l.unit === idn.unit) continue;
     if (bi === -2) {
-      // (The point he aims at, or the man he fires at where that man really is: his picture of a man at a window may
-      // lie a few metres outside the wall.)
-      bi = indoorAt(ctx, x, y);
-      if (bi < 0 && target !== undefined) { const tt = state.transform.get(target); if (tt !== undefined) bi = indoorAt(ctx, tt.x, tt.y); }
+      // (The point he aims at, which is his picture of the man: one at a window may lie a little outside the wall, so a
+      // point within LIFT_WALL_M of a house's outer wall counts as in it. Verification fix 2026-12-05: no longer where
+      // the man really is, which he does not know.)
+      bi = indoorNear(ctx, x, y);
     }
     if (bi !== l.bi) continue;
     if (l.drill) return true;

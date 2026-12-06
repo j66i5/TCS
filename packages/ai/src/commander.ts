@@ -2291,7 +2291,15 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
             return d.stage !== undefined || members(view, sq).some((m) => { const t = view.transform.get(m); return t !== undefined && able(view.soldier.get(m) as SoldierState | undefined) && hypot2(t.x - d.x, t.y - d.y) <= HA.liftAtDoorM!; });
           });
           const inObjHouse = (x: number, y: number) => ohF >= 0 && indoorAt(ground(), x, y) === ohF;
-          if (doorLift) {
+          // (Verification fix 2026-12-05: own men of another squad in hand inside the house, after the drill: the sim
+          // lifts it for the base too (`drills.clearLift.inside`), so no window fire is ordered into it either.)
+          const ownInside = HA?.liftAtDoorM !== undefined && ohF >= 0 && !doorLift && all.some((f) => {
+            const s = view.soldier.get(f) as SoldierState | undefined, t = view.transform.get(f);
+            if (!able(s) || s!.mount !== undefined || !s!.impair.canFight || s!.mental.behaviour === "panicked" || s!.mental.behaviour === "routed") return false;
+            return t !== undefined && !bases.includes(view.identity.get(f)?.unit ?? -1) && inObjHouse(t.x, t.y);
+          });
+          const houseLift = doorLift || ownInside;
+          if (houseLift) {
             const lifted = mem.lifted ??= [];
             const ownFoot = all.filter((f) => { const s = view.soldier.get(f) as SoldierState | undefined; return able(s) && s!.mount === undefined && !bases.includes(view.identity.get(f)?.unit ?? -1); })
               .map((f) => view.transform.get(f)).filter((x) => x !== undefined);
@@ -2322,10 +2330,10 @@ export function commanderController(side: SideId, input: BattleInput, only?: Com
                 if (hypot2(c.x - px, c.y - py) > r || targets.has(c.target)) continue;
                 targets.set(c.target, { x: c.x, y: c.y });
               }
-              return [...targets.entries()].sort((a, b) => a[0] - b[0]).filter(([, p]) => clear(p.x, p.y) && !(doorLift && inObjHouse(p.x, p.y)));
+              return [...targets.entries()].sort((a, b) => a[0] - b[0]).filter(([, p]) => clear(p.x, p.y) && !(houseLift && inObjHouse(p.x, p.y)));
             };
             // (Held house 2026-12-04, `windowFire`: the windows of the objective's house, for a man with nobody to fire at.)
-            const wins = HA?.windowFire === true && ohF >= 0 && !doorLift && mem.target === 0 ? windowAims(ground(), ohF) : [];
+            const wins = HA?.windowFire === true && ohF >= 0 && !houseLift && mem.target === 0 ? windowAims(ground(), ohF) : [];
             // One squad of the base keeps the other objective's garrison down while the main one is attacked
             // (it lies on the flank of the way in), when the base has two squads or more.
             const other = mem.target === 0 && objectives.length > 1 && !holds(1) && bases.length > 1 ? objectives[1]! : null;

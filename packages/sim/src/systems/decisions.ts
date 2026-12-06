@@ -220,7 +220,7 @@ function pickTarget(ctx: SimContext, state: SimState, id: EntityId, s: SoldierSt
     // (The nearest enemy in range he knows to be protected or giving up: a deliberate breach may be decided on him.)
     if (!inArc(state, id, me, c.x, c.y)) continue;
     // (Held house 2026-12-04: not an enemy in a house his side is going into, fire is lifted off it.)
-    if (lifting && fireLifted(ctx, state, id, c.x, c.y, c.target)) continue;
+    if (lifting && fireLifted(ctx, state, id, c.x, c.y)) continue;
     if (out !== undefined && breach === undefined && breachCandidate(c)) { const d = hypot2(c.x - me.x, c.y - me.y); if (d <= candD) { candD = d; out.cand = c.target; } }
     const score = targetScore(ctx, state, c, me, rangeM, shooter, breach);
     if (score === null || (reserve && !reserveTargetOk(ctx, state, c, me))) continue;

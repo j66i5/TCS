@@ -439,7 +439,9 @@ export interface MountedAssaultDef {
  * look the base's fire is ordered). `liftAtDoorM`: once a man of the assault squad is within this of the house, or its drill
  * has stacked at the door, the base of fire's men whose fire is aimed into the house get a new aim (a known enemy
  * outside it, at least `shiftClearM` from it: a shift) or cease fire (a lift); fire into the house is not ordered
- * again while that lasts.
+ * again while that lasts, nor while a man of another squad is in hand inside it. A lift is only COUNTED by the
+ * commander, not ordered: the man's running task is stopped by the sim rule `drills.clearLift` (without that key his
+ * fire into the house goes on until the task times out).
  */
 export interface HouseAttackDef {
   assaultTolerance?: number; assaultToleranceM?: number; windowFire?: boolean; liftAtDoorM?: number; shiftClearM?: number;

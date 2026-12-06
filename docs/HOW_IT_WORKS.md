@@ -2347,9 +2347,12 @@ Both sides now use houses on purpose (owner, 2026-11-14).
   holding it is put at that house's windows first: all round, on every floor, at most two men a room. The commander
   does not move those men out again while their squad holds.
 - **Fire lifts at the door (2026-12-04):** once a clearing squad has stacked at a door (or a man of it is within
-  25 m of it), men of other squads of that side do not fire at a point or a man inside that house, nor while a man
-  of another squad of their side is in it. The attacking commander stops ordering fire into the house and aims its
-  base of fire at the windows before that, from places with a line of fire to them. Vehicles' guns do not lift.
+  25 m of it), men of other squads of that side do not fire at a point or a man inside that house (a point up to
+  3 m outside its walls counts as inside: a man at a window is often seen just outside it), nor while a man of
+  another squad of their side who is still in hand (not routed or panicked) is in it. This holds for rifles and
+  machine guns, a man's own rocket shot and ordered rocket shots and hand grenades. The attacking commander stops
+  ordering fire into the house (it counts the lift; the rule above is what holds the fire) and aims its base of
+  fire at the windows before that, from places with a line of fire to them. Vehicles' guns do not lift.
 - **Clearing a house:** the AI attacker clears the houses on its way in and the ones in the objective's ring while
   they are defended. The squad bounds up to the door as in any assault, its covering half firing at the windows
   facing it; the men stack against the wall beside the door (never in front of it); one posts a grenade into the
@@ -2632,7 +2635,8 @@ succeed (87 of 150), usually because the defenders break. Before step 6 the supp
 house) is fought for the house itself since 2026-12-04: the defending squad is at its windows and stays, and in 24
 battles an attacker got in in 12, each time with able defenders still inside (in 6 of them at least one still in
 hand, in the other 6 broken men lying in the rooms); the house was then cleared in 9 and the attack beaten inside in
-3. In the other 12 the attack never reached a room. Before, the defenders had always left the house first. In the house the
+3. In the other 12 the attack never reached a room. A defence still in hand was cleared, room by room, in only 3 of
+the 24 (on 24 fresh seeds: defenders inside at the entry in 8, in hand in 4, cleared against men in hand in 2). Before, the defenders had always left the house first. In the house the
 squad looks after its own men: no grenade goes into a room while a comrade is within its reach (a floor is no
 cover; through a doorway the reach is 15 m), the men in reach are sent out of it first, and a man going in holds
 his fire while a comrade is near his line, on any floor. Its hits on its own men fell from 55 to 10 in 48 battles
@@ -2710,7 +2714,7 @@ You tap the map at a point 200 m east and 90 m south of the map corner, with the
   real phone has never been measured (only on a slowed-down desktop browser). Both are part of step 7 of the
   whole-game review.
 - **Targets not met.** Some things are built but miss the target the plan set for them; ROADMAP lists them. On this
-  page: the house-clear battle gets into the house in half its runs (then against defenders still inside, and clears it three times in four), a laid ambush is often sprung early by enemy vehicles that see
+  page: the house-clear battle gets into the house in half its runs (then usually against defenders still inside, most of them already broken; a defence still in hand is cleared in about one battle in ten), a laid ambush is often sprung early by enemy vehicles that see
   the men from far off, and Russia as the player loses its campaign operations against Germany.
 - **Speed tests with little room.** Spotting at full load (with and without smoke) and 30 vehicles moving have the
   least room above their floors: 14 to 49 % on the test machines of 2026-11-18 to 11-26. A slowdown smaller than

@@ -12552,6 +12552,8 @@ put back, all 14 goldens replay unchanged, so the code does nothing without the 
 | men down, blue / red (mean) | 3.6 / 6.9 | 3.8 / 7.1 |
 
 **Against the targets.**
+(Verification 2026-12-05: on fresh seeds 101-124 these targets do not all hold; see "Verification fixes" below,
+which supersedes (a), (c) and (d).)
 - (a) *Able defenders inside at the first entry in at least half the battles:* 12 of 24: met, just. In 6 of the 12
   the men inside were all routed or panicked by then (they lay in the house, they no longer fought); in the other 6
   a defender in hand met the attack (seeds 3, 6, 7, 12, 17, 21).
@@ -12605,7 +12607,8 @@ the old rules unless they add a key).
 - `drills.clearLift` `{nearM 25, inside true}` (new `systems/lift.ts`, asked by target choice and once a second by
   a firing man): derived from the drills and the men's places each tick, nothing stored. A man's own task is
   dropped, an ordered one waits. Judged by the aim point or by where the target man really is: a man's picture of
-  an enemy at a window often lies a few metres outside the wall. Vehicles' guns are not covered.
+  an enemy at a window often lies a few metres outside the wall. Vehicles' guns are not covered. (Changed by the
+  verification fixes below: in-hand men only, the aim point with a 3 m wall margin, launchers and grenades too.)
 - `drills.clearSpare` **true** (`systems/clear.ts` `roomGivenUp`).
 - `rules.victory.quietS`, `defenderClearM` (new, optional, per battle; `systems/battle-end.ts`): house-clear sets
   120 s and 180 m.
@@ -12669,3 +12672,71 @@ of seed 3 instead of seed 1 (seed 1 no longer has a ride, see above; its asserti
 - The commander's shift of fire is built, but did not happen once in 24 battles.
 - Vehicles' guns do not lift.
 - The owner has not been asked about `houseHold` changing his leave rule of 2026-11-14 for squads that still hold.
+
+**Verification fixes (2026-12-05).** Two independent checks re-ran the step; one on fresh seeds 101-124, the other
+on the code. Each finding was reproduced before it was acted on.
+
+*Fixed in the code:*
+- **A routed survivor kept the house lifted for good.** With `inside`, any able man of another squad in the house
+  lifted it, whatever his state: one or two men of a beaten entry lying in the rooms kept every other squad's fire
+  off the defenders at the windows. Now only a man **in hand** counts (able, can fight, neither panicked nor routed;
+  pinned still counts), so the lift ends when the drill ends with nobody in hand inside (`lift.ts` `inHand`). The
+  commander likewise orders no window fire into the house while a man of another squad in hand is in it
+  (`commander.ts` `ownInside`), instead of ordering fire the sim then holds. Tests: a routed, panicked or unable
+  man does not lift (a pinned one does); the lift ends with the drill.
+- **Rocket launchers and hand grenades ignored the lift.** `launcherDecision` (a man's own rocket, thermobaric
+  rounds at men in houses included) now skips contacts in a lifted house, and an ordered launcher shot or hand
+  grenade (not smoke) into it is not taken by a man for whom the house is lifted (none left: "unable"). Tests: an
+  RPO-type round at an enemy in the door is fired without the lift and not with it; an ordered grenade likewise.
+- **The lift read where the enemy really is.** It now goes by the aim point alone (the man's picture), with a point
+  up to `LIFT_WALL_M` 3 m outside the walls counting as inside (the window case the old rule was for). The test now
+  says so (1.5 and 2.5 m out: lifted; 4 m out: not).
+- **The commander's "lift" is a counter, not an order** (minor): said so in `HouseAttackDef`, the lab's column header
+  and HOW_IT_WORKS; the man's running task is stopped by `drills.clearLift`, without that key it runs on to its time-out.
+- **The whole-battle test (seed 9) did not show a held house cleared** (its one defender at the entry had broken).
+  A second whole battle, seed 21 (560 s), asserts defenders in hand at the entry who fire from the rooms, rooms
+  entered, the house cleared with a man who was in hand put down or taken, and no round of another red squad into
+  the house. Seed 9 stays for the lift.
+- The lab has new figures (`--no-lift`, `--old-ends` rule sets; per battle the rounds blue fired from inside after
+  the entry, and how many defenders in hand at the entry were down or taken when the house was cleared).
+
+The goldens replay unchanged (no golden battle has a lifted house with these differences). The data note on
+`drills.clearLift` still says "an able man"; read "a man in hand" (not edited, to keep the catalog fingerprint).
+
+*Measured after the fixes* (house-clear, 900 s; seeds 1-24 as before, and fresh seeds 101-124):
+
+| | seeds 1-24 | seeds 101-124 |
+|---|---:|---:|
+| a red man got into the house | 12 | 11 |
+| able defenders inside at that first entry | 12 | **8** |
+| ... with a defender still in hand | 6 | **4** |
+| ... defenders fired from inside after the entry | 5 | 3 |
+| the house then cleared (of the held entries) | 9 of 12 | 7 of 8 |
+| ... cleared with a man in hand at the entry put down or taken (a clearing fought for) | **3** (seeds 3, 12, 21) | **2** (119, 120) |
+| men inside at the entry when cleared: down or given up / left able | 19 / 1 | 18 / 2 |
+| other squads' rounds into the house, at the door / after the entry | 2 / 2 | 0 / 0 |
+| the same without `drills.clearLift` (`--no-lift`) | (10 / 60, builder) | 4 / 29 |
+| time-limit ends | 4 | 4 (7 with the old end rules, `--old-ends`) |
+| winner blue / red | 15 / 9 | 14 / 10 |
+| red's hits on its own men | 6 | 2 |
+
+*Findings accepted as corrections of the claims above:*
+- **(a) is not met on fresh seeds:** 8 of 24 (33 %), against 12 of 24 on the seeds it was tuned on. It stays open.
+- **A defence in hand is rarely cleared.** Lead with these: a defender in hand at the entry in 6 of 24 / 4 of 24;
+  a clearing fought against men in hand in 3 of 24 / 2 of 24. Most "cleared" houses are cleared of men who had
+  already broken (many of them give up). The owner's goal (defenders fight from the house and are cleared room by
+  room) is met in about one battle in ten.
+- **(d) comes from the end rules, not the fight:** on seeds 101-124 the same branch with house-clear's victory rules
+  put back to main's has 7 time-limit ends (main 6, per the check); 4 with them. Entries, clearings and winners are
+  the same either way.
+- **(c) is shown on fresh seeds by the lift-off comparison:** 0 / 0 with the lift, 4 / 29 without it (12 battles
+  with a stack each). Main has none on these seeds because its defenders had left the house.
+
+*Findings checked and not confirmed (or with no change needed):*
+- The infantry platoon battle "got harder for the attacker" depends on the seeds: on seeds 101-112 the attacker wins
+  1 of 12 on main and on the branch (check 1); 8 -> 4 of 36 on seeds 1-36 stands as measured. Reported as
+  seed-dependent, not as a regression.
+- Hold-resupply's defender losing more men (6 seeds in check 1) does not hold on 24: seeds 101-124, 1200 s, main
+  against branch: blue men down 4.17 / 3.79, red 11.04 / 11.17, blue wins 24 of 24 on both.
+- Seed 9's whole-battle test passing with one routed defender is real (fixed by adding seed 21, above), not a
+  wrong assertion.
